@@ -1,5 +1,12 @@
 # Changelog
 
+## Wrap-up resumes chain roles
+
+`v1.15.1` · 2026-11-29 · Fix
+
+- Handoffs for a session holding a chain role now add a Resume step to load `agent-chain` as that role.
+- On resume, naming a role ("resume main role") or a handoff listing chain roles loads `agent-chain` first, so the agent acts as that role instead of doing the work itself.
+
 ## Semantic code layout and cohesive operation values
 
 `v1.15.0` · 2026-11-17 · Feature
