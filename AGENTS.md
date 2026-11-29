@@ -24,7 +24,7 @@ Workflow skills for coding agents, installable as a Claude Code or Codex plugin,
 
 Steps for the repo's author; contributors skip them.
 
-- After every push to `main`: update the dotfiles copy in the same task, without asking, as in `~/AGENTS.md` "Own skills"; when the dotfiles chain is open, request it from that chain's secondary instead. A change is live there only after that.
+- After every push to `main`: update the dotfiles copy in the same task, without asking, as in `~/AGENTS.md` "Own skills"; when the dotfiles chain is open, request it from that chain's interface instead. A change is live there only after that.
 - After pushing a new skill: add a shipped timeline entry on the blog (as in [Release](#release)), dated by the skill commit's time and linking the skill folder.
 
 ## Decisions
