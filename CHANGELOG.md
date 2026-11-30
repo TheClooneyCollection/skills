@@ -1,5 +1,12 @@
 # Changelog
 
+## Grouped operation values and short-to-long dependency lists
+
+`v1.17.0` · 2026-11-30 · Feature
+
+- Rule 7: functions that act on the same thing (fetch and submit orders, load and save a token) go in one named operation value; a consumer that uses only one takes that function alone.
+- Rule 15: dependency-list groups, and the items within each group, order short to long by declaration line, typealiases included.
+
 ## Named request payloads and grouped dependency lists
 
 `v1.16.0` · 2026-11-30 · Feature
