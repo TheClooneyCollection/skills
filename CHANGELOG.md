@@ -1,5 +1,14 @@
 # Changelog
 
+## Style tooling for the engineering standards
+
+`v1.18.0` · 2026-11-30 · Feature
+
+- `engineering-standards/tooling/` holds SwiftFormat and SwiftLint configs plus `lint.sh` and `format.sh`, which check the layout and structure rules in the references.
+- A swift-syntax CLI checks function stages, `default` in enum switches and shared type placement; an index store check flags internal declarations no other file uses.
+- Exceptions are line comments with a required reason (`// stylelint:disable:next rule - reason`); setup steps and environment overrides are in `tooling/README.md`.
+- Swift and Xcode projects only; the first run compiles swift-syntax and IndexStoreDB, which takes a few minutes.
+
 ## Grouped operation values and short-to-long dependency lists
 
 `v1.17.0` · 2026-11-30 · Feature
