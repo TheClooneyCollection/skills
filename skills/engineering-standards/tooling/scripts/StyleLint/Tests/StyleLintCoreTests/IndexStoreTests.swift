@@ -124,7 +124,7 @@ import Testing
 ])
 func unusableIndexExplainsHowToRebuild(error: IndexAnalysisError) {
     let message = "\(error)"
-    #expect(message.contains("run scripts/lint.sh, or set STYLE_INDEX_STORE"))
+    #expect(message.contains("run scripts/style-check.sh, or set STYLE_INDEX_STORE"))
     switch error {
     case let .missingStore(path),
          let .unindexedFile(path),

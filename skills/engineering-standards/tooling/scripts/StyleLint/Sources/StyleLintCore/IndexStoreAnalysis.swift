@@ -188,7 +188,7 @@ public enum IndexAnalysisError: Error, CustomStringConvertible {
     case staleFile(String)
 
     public var description: String {
-        let recovery = "Rebuild the index: run scripts/lint.sh, or set STYLE_INDEX_STORE to a fresh index store."
+        let recovery = "Rebuild the index: run scripts/style-check.sh, or set STYLE_INDEX_STORE to a fresh index store."
         switch self {
         case .toolchainUnavailable:
             return "Swift toolchain unavailable."
