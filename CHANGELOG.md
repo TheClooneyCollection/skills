@@ -1,5 +1,12 @@
 # Changelog
 
+## Avoid visibility warnings for protocol property witnesses
+
+`v1.18.1` · 2026-12-01 · Fix
+
+- Check a property's visibility through its declaration rather than its generated accessors, avoiding false single-use-internal findings for protocol witnesses.
+- Keep reporting ordinary internal computed properties with no references from other files.
+
 ## Style tooling for the engineering standards
 
 `v1.18.0` · 2026-11-30 · Feature

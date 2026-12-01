@@ -79,7 +79,10 @@ public func indexStoreFindings(
             guard
                 occurrence.symbol.kind != .parameter,
                 !occurrence.roles.contains(.implicit),
-                !occurrence.relations.contains(where: { $0.roles.contains(.overrideOf) }),
+                // Accessors inherit the owning property's visibility and witness role.
+                !occurrence.relations.contains(where: {
+                    !$0.roles.intersection([.overrideOf, .accessorOf]).isEmpty
+                }),
                 let declaration = indexedDeclaration(file: file, occurrence: occurrence),
                 isInternalDeclaration(node: declaration, hiddenTypes: hiddenTypes)
             else {
