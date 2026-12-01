@@ -68,7 +68,7 @@ cyclomatic_complexity:
   warning: 6
   error: 10
 
-# Allows Currency.Error.OutOfRange style payload types.
+# Allows Parser.Error.UnexpectedToken style payload types.
 nesting:
   type_level: 2
 
