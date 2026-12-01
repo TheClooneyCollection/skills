@@ -1,5 +1,12 @@
 # Changelog
 
+## Order properties by name length
+
+`v1.18.2` · 2026-12-01 · Fix
+
+- Property ordering checks and fixes use name length, then name, independent of type or initializer length.
+- Align the Swift declaration and dependency-list guidance with the name-based order.
+
 ## Avoid visibility warnings for protocol property witnesses
 
 `v1.18.1` · 2026-12-01 · Fix
