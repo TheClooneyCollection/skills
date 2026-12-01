@@ -1,4 +1,6 @@
 #!/bin/sh
+# From the engineering-standards skill: https://github.com/TheClooneyCollection/skills/tree/main/skills/engineering-standards/tooling
+# Change it there first, then copy it into projects.
 # Sourced by lint.sh and format.sh from the project root (POSIX sh).
 # STYLE_PATHS: whitespace-separated source roots; default: style-paths.sh discovery.
 # STYLE_INDEX_STORE: existing index store; default: build/Index.noindex/DataStore
