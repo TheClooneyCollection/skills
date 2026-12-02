@@ -57,9 +57,7 @@ SwiftFormat’s `blankLinesAfterGuardStatements` is disabled because it removes 
 
 `step-paragraph-spacing` checks the gap after a `super` call (including `try`/`await`) and after a local `let`/`var` declaration followed by a non-declaration. Function, closure and computed/accessor bodies are covered. Consecutive declarations and the end of a block need no extra gap; leading comments stay with the next statement. App and test sources use the same rule and suppressions. Grouping all configuration of an object remains a semantic review.
 
-
-
-The syntax formatter (`style-lint-syntax --fix`, or `--check-format` without writes) inserts missing `step-paragraph-spacing` and `multiline-statement-spacing` gaps. It shares lint recognition and suppressions, preserves attached comments and literal contents, and leaves same-line statements or malformed input for review.
+The syntax formatter (`style-lint-syntax --fix`, or `--check-format` without writes) inserts missing `step-paragraph-spacing` and `multiline-statement-spacing` gaps. It shares lint recognition and suppressions, preserves attached comments and literal contents, and leaves same-line statements, malformed input and files containing lone CR line endings for review (LF and CRLF are supported).
 
 `trailing-closure-layout` fixes insert body/closing-brace line breaks with the enclosing indentation. Closures containing comments remain unchanged for review; strings and closure signatures are preserved.
 

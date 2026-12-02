@@ -1,5 +1,12 @@
 # Changelog
 
+## Preserve formatter argument and line boundaries
+
+`v1.29.3` · 2026-12-02 · Fix
+
+- Exempt trailing calls throughout argument closures in lint and formatting.
+- Keep a separator when moving an EOF statement without a newline; refuse lone-CR files rather than misplace edits.
+
 ## Align style checks with review boundaries
 
 `v1.29.2` · 2026-12-02 · Fix

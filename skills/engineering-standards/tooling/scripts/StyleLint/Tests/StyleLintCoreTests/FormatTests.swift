@@ -110,3 +110,38 @@ private let step = "step-paragraph-spacing"
     #expect(!spaced.contains("\n\n\n"))
     #expect(format(source: spaced) == spaced)
 }
+
+@Test func argumentClosureDescendantsKeepTheirExemption() {
+    let rule = "trailing-closure-layout"
+    for source in [
+        "make(loadValue: { stored.withLock { $0 } })",
+        "make(loadValue: { stored.withLock { nested.withLock { $0 } } })",
+        "#expect(make(loadValue: { stored.withLock { $0 } }))",
+        "make(loadValue: {\n    stored.withLock { $0 }\n})",
+    ] {
+        #expect(lint(sources: ["Example.swift": source]).filter { $0.rule == rule }.isEmpty)
+        #expect(format(source: source, rules: [rule]) == source)
+    }
+    let standalone = "run {\n    stored.withLock { $0 }\n}"
+    #expect(lint(sources: ["Example.swift": standalone]).count(where: { $0.rule == rule }) == 1)
+    #expect(format(source: standalone, rules: [rule]) != standalone)
+}
+
+@Test func movedEOFStatementRetainsASeparator() {
+    let source = "box.bb = 1\nbox.a = 2"
+    let result = format(source: source, rules: ["statement-order"])
+    #expect(result == "box.a = 2\nbox.bb = 1\n")
+    #expect(lint(sources: ["Example.swift": result]).filter { $0.rule == "statement-order" }
+        .isEmpty)
+    #expect(format(source: result, rules: ["statement-order"]) == result)
+}
+
+@Test func loneCarriageReturnsAreLeftForReview() {
+    for source in [
+        "func work() {\rlet x = make()\ruse(x)\r}",
+        "func work() {\nlet x = make()\ruse(x)\r\n}",
+        "run { act() }\r",
+    ] {
+        #expect(format(source: source) == source)
+    }
+}

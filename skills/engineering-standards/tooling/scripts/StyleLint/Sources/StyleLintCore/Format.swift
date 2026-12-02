@@ -21,6 +21,16 @@ public func format(
     path: String = "Example.swift",
     rules: Set<String>? = nil,
 ) -> String {
+    // Source line helpers use LF/CRLF. Refuse lone CR rather than misplace edits.
+    let originalBytes = Array(source.utf8)
+    guard
+        !originalBytes.indices.contains(where: {
+            originalBytes[$0] == 13 &&
+                ($0 + 1 == originalBytes.count || originalBytes[$0 + 1] != 10)
+        })
+    else {
+        return source
+    }
     var result = source
     let selected = rules ?? [
         "step-paragraph-spacing",
@@ -203,7 +213,11 @@ extension RuleVisitor {
 
         let offset = lines.prefix(firstLine).reduce(0) { $0 + $1.utf8.count }
         let length = lines[firstLine...lastLine].reduce(0) { $0 + $1.utf8.count }
-        let text = sorted.map { lines[file.line(node: $0) - 1] }.joined()
+        let newline = file.text.contains("\r\n") ? "\r\n" : "\n"
+        let text = sorted.enumerated().map { index, item in
+            let line = lines[file.line(node: item) - 1]
+            return index + 1 < sorted.count && !line.hasSuffix("\n") ? line + newline : line
+        }.joined()
         fixes.append(ProposedFix(
             line: firstLine + 1,
             rule: "statement-order",

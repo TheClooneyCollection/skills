@@ -195,7 +195,10 @@ final class RuleVisitor: SyntaxVisitor {
             if current.is(LabeledExprSyntax.self) {
                 return .visitChildren
             }
-            if current.is(CodeBlockItemSyntax.self) || current.is(ClosureExprSyntax.self) {
+            if
+                current.is(FunctionDeclSyntax.self) || current
+                    .is(InitializerDeclSyntax.self) || current.is(AccessorDeclSyntax.self)
+            {
                 break
             }
             ancestor = current.parent
