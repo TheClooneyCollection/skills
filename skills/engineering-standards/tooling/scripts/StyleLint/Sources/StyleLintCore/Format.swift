@@ -36,7 +36,6 @@ public func format(
         "step-paragraph-spacing",
         "multiline-statement-spacing",
         "trailing-closure-layout",
-        "statement-order",
     ]
     while true {
         let file = Source(path: path, text: result)
@@ -143,85 +142,5 @@ extension RuleVisitor {
                 edits: edits,
             ))
         }
-    }
-}
-
-extension RuleVisitor {
-    func proposeStatementFix(
-        _ run: [CodeBlockItemSyntax],
-        sorted: [CodeBlockItemSyntax],
-        block: [CodeBlockItemSyntax],
-    ) {
-        guard
-            let first = run.first, let last = run.last,
-            let startIndex = block.firstIndex(where: { $0.id == first.id }),
-            let endIndex = block.firstIndex(where: { $0.id == last.id })
-        else {
-            return
-        }
-
-        // Do not sort a fragment of a paragraph containing unclassified work.
-        if
-            startIndex > 0, !file.blankBetween(
-                first: statementEnd(block[startIndex - 1]),
-                second: file.line(node: first),
-            )
-        {
-            return
-        }
-        if
-            endIndex + 1 < block.count, !file.blankBetween(
-                first: statementEnd(last),
-                second: file.line(node: block[endIndex + 1]),
-            )
-        {
-            return
-        }
-        guard
-            !run.contains(where: { item in
-                item.tokens(viewMode: .sourceAccurate).contains {
-                    $0.leadingTrivia.contains(where: \.isComment) || $0.trailingTrivia
-                        .contains(where: \.isComment)
-                }
-            })
-        else {
-            return
-        }
-
-        var lines: [String] = []
-        let bytes = Array(file.text.utf8)
-        var start = 0
-        for (index, byte) in bytes.enumerated() where byte == 10 {
-            lines.append(String(decoding: bytes[start...index], as: UTF8.self)); start = index + 1
-        }
-        if start < bytes.count {
-            lines.append(String(decoding: bytes[start...], as: UTF8.self))
-        }
-        for item in run {
-            let line = lines[file.line(node: item) - 1]
-            // Whole physical lines only: no semicolon siblings or block braces.
-            guard line.trimmingCharacters(in: .whitespacesAndNewlines) == item.trimmedDescription
-            else {
-                return
-            }
-        }
-        let firstLine = file.line(node: first) - 1
-        let lastLine = file.line(node: last) - 1
-        guard lastLine - firstLine + 1 == run.count else {
-            return
-        }
-
-        let offset = lines.prefix(firstLine).reduce(0) { $0 + $1.utf8.count }
-        let length = lines[firstLine...lastLine].reduce(0) { $0 + $1.utf8.count }
-        let newline = file.text.contains("\r\n") ? "\r\n" : "\n"
-        let text = sorted.enumerated().map { index, item in
-            let line = lines[file.line(node: item) - 1]
-            return index + 1 < sorted.count && !line.hasSuffix("\n") ? line + newline : line
-        }.joined()
-        fixes.append(ProposedFix(
-            line: firstLine + 1,
-            rule: "statement-order",
-            edits: [TextEdit(start: offset, end: offset + length, text: text)],
-        ))
     }
 }

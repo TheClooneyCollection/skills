@@ -1,5 +1,12 @@
 # Changelog
 
+## Keep statement ordering lint-only
+
+`v1.29.4` · 2026-12-02 · Fix
+
+- Remove statement reordering and its EOF handling from the formatter: setters, observers and aliases can make reordering change behavior.
+- Keep ordering diagnostics for manual review and reasoned suppressions; retain spacing and trailing-closure fixes.
+
 ## Preserve formatter argument and line boundaries
 
 `v1.29.3` · 2026-12-02 · Fix

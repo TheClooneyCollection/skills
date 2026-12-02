@@ -61,7 +61,7 @@ The syntax formatter (`style-lint-syntax --fix`, or `--check-format` without wri
 
 `trailing-closure-layout` fixes insert body/closing-brace line breaks with the enclosing indentation. Closures containing comments remain unchanged for review; strings and closure signatures are preserved.
 
-`statement-order` fixes only whole comment-free, single-object paragraphs of independent single-line statements already classified by the lint. Dependencies, unclassified work, same-line siblings and SnapKit runs stay for review. No fix crosses a comment or changes a suppressed finding.
+`statement-order` is lint-only: fix findings by hand after checking setter side effects and aliasing. Where order matters (such as setting a slider range before its clamped value, observers or aliases), use `// stylelint:disable:next statement-order - <reason>`. The formatter never reorders executable statements.
 
 An existing `STYLE_INDEX_STORE` skips the Xcode build. Without an available index store, checks still run but report that `single-use-internal` was skipped. That rule sees only the configuration that was built: code behind other `#if` branches or reached only through reflection can be reported wrongly. Suppress it there with a reason.
 

@@ -74,28 +74,6 @@ private let step = "step-paragraph-spacing"
     }
 }
 
-@Test func statementFixRoundTripAndIdempotence() {
-    let rule = "statement-order"
-    let source = "func work() {\n    view.longName = 1\n    view.x = 2\n}"
-    let result = format(source: source, rules: [rule])
-    #expect(result == "func work() {\n    view.x = 2\n    view.longName = 1\n}")
-    #expect(lint(sources: ["Example.swift": result]).filter { $0.rule == rule }.isEmpty)
-    #expect(format(source: result, rules: [rule]) == result)
-    for body in [
-        "a.longName = b.x\n    b.x = 2",
-        "view.longName = 1 // Keep order.\n    view.x = 2",
-        "// Attached explanation.\n    view.longName = 1\n    view.x = 2",
-        "view.longName = 1\n    // Boundary.\n    view.x = 2",
-        "unknown()\n    view.longName = 1\n    view.x = 2",
-        "view.longName = 1\n    view.x = 2\n    unknown()",
-        "// stylelint:disable:next statement-order - Preserve observer order.\n    view.longName = 1\n    view.x = 2",
-        "view.snp.makeConstraints { make in\n        make.bottom.equalTo(0)\n        make.top.equalTo(0)\n    }",
-    ] {
-        let input = "func work() {\n    " + body + "\n}"
-        #expect(format(source: input, rules: [rule]) == input)
-    }
-}
-
 @Test func gapBatchHandlesLargeBodiesAndSharedBoundaries() {
     let body = (0..<110).map { "    let value\($0) = make()\n    use(value\($0))" }
         .joined(separator: "\n")
@@ -127,15 +105,6 @@ private let step = "step-paragraph-spacing"
     #expect(format(source: standalone, rules: [rule]) != standalone)
 }
 
-@Test func movedEOFStatementRetainsASeparator() {
-    let source = "box.bb = 1\nbox.a = 2"
-    let result = format(source: source, rules: ["statement-order"])
-    #expect(result == "box.a = 2\nbox.bb = 1\n")
-    #expect(lint(sources: ["Example.swift": result]).filter { $0.rule == "statement-order" }
-        .isEmpty)
-    #expect(format(source: result, rules: ["statement-order"]) == result)
-}
-
 @Test func loneCarriageReturnsAreLeftForReview() {
     for source in [
         "func work() {\rlet x = make()\ruse(x)\r}",
@@ -144,4 +113,18 @@ private let step = "step-paragraph-spacing"
     ] {
         #expect(format(source: source) == source)
     }
+}
+
+@Test func statementOrderingIsLintOnly() {
+    for source in [
+        "box.bb = 1\nbox.a = 2",
+        "func configure() {\nslider.maximumValue = 100\nslider.value = 50\n}",
+        "func configure() {\nnode.yy = peer.x\nnode.x = 5\n}",
+        "func configure() {\n// stylelint:disable:next statement-order - Set the range before a clamped value.\nslider.maximumValue = 100\nslider.value = 50\n}",
+    ] {
+        #expect(format(source: source) == source)
+        #expect(format(source: source, rules: ["statement-order"]) == source)
+    }
+    #expect(lint(sources: ["Example.swift": "box.bb = 1\nbox.a = 2"])
+        .contains { $0.rule == "statement-order" })
 }
