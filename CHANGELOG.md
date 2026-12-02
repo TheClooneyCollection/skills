@@ -1,5 +1,12 @@
 # Changelog
 
+## Separate super calls and local declarations from execution
+
+`v1.23.0` · 2026-12-02 · Feature
+
+- Check blank lines after super calls and between local declarations and subsequent non-declaration statements, retaining comments with their statement.
+- Keep consecutive declarations together and leave semantic configuration grouping to review.
+
 ## Check configuration statement order
 
 `v1.22.0` · 2026-12-02 · Feature

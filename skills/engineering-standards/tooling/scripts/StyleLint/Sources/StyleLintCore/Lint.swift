@@ -21,6 +21,7 @@ public func lint(
         "condition-layout",
         "multiline-statement-spacing",
         "statement-order",
+        "step-paragraph-spacing",
     ] {
         rules[rule] = .error
     }
@@ -324,6 +325,7 @@ final class RuleVisitor: SyntaxVisitor {
         // Function/closure blocks, switch case bodies and #if branches each own
         // a statement list; their first and last items need no boundary gap.
         checkStatementOrder(node)
+        checkStepParagraphs(node)
         let statements = Array(node)
         for (index, statement) in statements.enumerated() where multilineStatement(statement) {
             var missing: [String] = []
@@ -360,6 +362,39 @@ final class RuleVisitor: SyntaxVisitor {
             }
         }
         return .visitChildren
+    }
+
+    func checkStepParagraphs(_ node: CodeBlockItemListSyntax) {
+        var parent = node.parent
+        while let current = parent {
+            if current.is(CodeBlockSyntax.self) || current.is(ClosureExprSyntax.self) {
+                break
+            }
+            if current.is(SourceFileSyntax.self) {
+                return
+            }
+            parent = current.parent
+        }
+        let statements = Array(node)
+        for (first, next) in zip(statements, statements.dropFirst()) {
+            let declaration = first.item.is(VariableDeclSyntax.self) && !next.item
+                .is(DeclSyntax.self)
+            let call = first.item.as(FunctionCallExprSyntax.self)
+            let member = call?.calledExpression.as(MemberAccessExprSyntax.self)
+            let superCall = member?.base?.is(SuperExprSyntax.self) == true
+            guard declaration || superCall else {
+                continue
+            }
+
+            let end = statementEnd(first)
+            if !file.blankBetween(first: end, second: attachedStart(next, after: end)) {
+                report(
+                    line: file.line(node: first),
+                    rule: "step-paragraph-spacing",
+                    message: "Separate a super call or local declaration from the following execution step with a blank line.",
+                )
+            }
+        }
     }
 
     func checkConditions(

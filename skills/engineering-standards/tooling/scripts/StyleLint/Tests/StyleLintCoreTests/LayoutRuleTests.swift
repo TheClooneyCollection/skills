@@ -56,3 +56,31 @@ private func layoutFindings(_ source: String, rule: String) -> [Finding] {
         rule: "statement-order",
     ).isEmpty)
 }
+
+@Test func superCallsAndLocalDeclarationsEndTheirParagraph() {
+    for body in [
+        "super.prepare()\nconfigure()",
+        "super.init()\nconfigure()",
+        "let stack = Stack()\nstack.axis = .vertical",
+        "var value = 1\nuse(value)",
+    ] {
+        #expect(layoutFindings("func work() {\n" + body + "\n}", rule: "step-paragraph-spacing")
+            .map(\.line) == [2])
+    }
+    for body in [
+        "super.prepare()",
+        "let value = 1",
+        "let a = 1\nlet b = 2",
+        "let stack = Stack()\n\nstack.axis = .vertical",
+        "super.prepare()\n\n// Configure the view.\nconfigure()",
+    ] {
+        #expect(layoutFindings("func work() {\n" + body + "\n}", rule: "step-paragraph-spacing")
+            .isEmpty)
+    }
+    let comment = "func work() {\nsuper.prepare()\n// Configure the view.\nconfigure()\n}"
+    #expect(layoutFindings(comment, rule: "step-paragraph-spacing").map(\.line) == [2])
+    let suppressed = "func work() {\n// stylelint:disable:next step-paragraph-spacing - Generated setup.\nlet x = 1\nuse(x)\n}"
+    #expect(lint(sources: ["Example.swift": suppressed]).isEmpty)
+    #expect(lint(sources: ["AppTests/Example.swift": "func work() {\nlet x = 1\nuse(x)\n}"])
+        .contains { $0.rule == "step-paragraph-spacing" })
+}
