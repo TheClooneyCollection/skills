@@ -1,0 +1,58 @@
+import StyleLintCore
+import Testing
+
+private func layoutFindings(_ source: String, rule: String) -> [Finding] {
+    lint(sources: ["Example.swift": source]).filter { $0.rule == rule }
+}
+
+@Test func configurationStatementOrderUsesKeyPathsAndParagraphs() {
+    let bad = "func configure() {\n    button.accessibilityLabel = title\n    button.isEnabled = ready\n}"
+    #expect(layoutFindings(bad, rule: "statement-order").map(\.line) == [2])
+    let good = "func configure() {\n    button.isEnabled = ready\n    button.accessibilityLabel = title\n    button.configuration?.title = title\n}"
+    #expect(layoutFindings(good, rule: "statement-order").isEmpty)
+    #expect(layoutFindings(
+        bad.replacingOccurrences(of: "    button.isEnabled", with: "\n    button.isEnabled"),
+        rule: "statement-order",
+    ).isEmpty)
+    #expect(layoutFindings("func work() {\n    b.x = 1\n    a.x = 2\n}", rule: "statement-order")
+        .count == 1)
+    #expect(layoutFindings(
+        "func work() {\n    panel.configure(value: 1)\n    x.configure(value: 2)\n}",
+        rule: "statement-order",
+    ).count == 1)
+    #expect(layoutFindings(
+        "func work() {\n    a.setValue(\n        1\n    )\n    panel.setValue(2)\n}",
+        rule: "statement-order",
+    ).count == 1)
+}
+
+@Test func statementOrderLeavesDependenciesAndUnknownEffectsToReview() {
+    for body in [
+        "a.longer = b.x\n    b.x = 1",
+        "button.configuration = configuration\n    button.configuration?.title = title",
+        "button.setTitle(title)\n    button.configure(value: 1)",
+        "panel.removeFromSuperview()\n    x.addSubview(panel)",
+        "button.longer = make()\n    button.x = 1",
+        "button.longer = 1\n    // Preserve setup stage.\n    button.x = 2",
+    ] {
+        #expect(layoutFindings("func work() {\n    " + body + "\n}", rule: "statement-order")
+            .isEmpty)
+    }
+    #expect(layoutFindings(
+        "init(longer: Int, a: Int) {\nself.longer = longer\nself.a = a\n}",
+        rule: "statement-order",
+    ).isEmpty)
+    let source = "func work() {\n// stylelint:disable:next statement-order - Property observers require this order.\nbutton.longer = 1\nbutton.x = 2\n}"
+    #expect(lint(sources: ["Example.swift": source]).isEmpty)
+}
+
+@Test func constraintStatementsUseTheConstraintChainOnly() {
+    let bad = "view.snp.makeConstraints { make in\n    make.leading.trailing.equalToSuperview().inset(8)\n    make.top.equalToSuperview()\n}"
+    #expect(layoutFindings(bad, rule: "statement-order").map(\.line) == [2])
+    let good = "view.snp.updateConstraints { make in\n    make.top.equalToSuperview()\n    make.bottom.equalToSuperview()\n    make.leading.trailing.equalToSuperview()\n}"
+    #expect(layoutFindings(good, rule: "statement-order").isEmpty)
+    #expect(layoutFindings(
+        bad.replacingOccurrences(of: ".snp.makeConstraints", with: ".perform"),
+        rule: "statement-order",
+    ).isEmpty)
+}

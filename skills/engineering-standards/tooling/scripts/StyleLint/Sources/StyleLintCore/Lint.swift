@@ -20,6 +20,7 @@ public func lint(
         "shared-type-placement",
         "condition-layout",
         "multiline-statement-spacing",
+        "statement-order",
     ] {
         rules[rule] = .error
     }
@@ -322,6 +323,7 @@ final class RuleVisitor: SyntaxVisitor {
     override func visit(_ node: CodeBlockItemListSyntax) -> SyntaxVisitorContinueKind {
         // Function/closure blocks, switch case bodies and #if branches each own
         // a statement list; their first and last items need no boundary gap.
+        checkStatementOrder(node)
         let statements = Array(node)
         for (index, statement) in statements.enumerated() where multilineStatement(statement) {
             var missing: [String] = []

@@ -1,5 +1,12 @@
 # Changelog
 
+## Check configuration statement order
+
+`v1.22.0` · 2026-12-02 · Feature
+
+- Order independent configuration runs by left-hand or receiver key-path length, with multiline statements last; constraint closures use their constraint chains.
+- Conservatively leave dependencies, overlapping writes and unknown ordering effects to review; support local reasoned suppressions.
+
 ## Check spacing around multiline statements
 
 `v1.21.0` · 2026-12-02 · Feature
