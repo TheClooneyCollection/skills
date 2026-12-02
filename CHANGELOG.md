@@ -1,5 +1,11 @@
 # Changelog
 
+## Fix multiline statement spacing
+
+`v1.27.0` · 2026-12-02 · Feature
+
+- Insert missing gaps around multiline expressions and control blocks, keeping comments attached and respecting suppressions.
+
 ## Fix setup paragraph spacing
 
 `v1.26.0` · 2026-12-02 · Feature

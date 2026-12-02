@@ -22,7 +22,7 @@ public func format(
     rules: Set<String>? = nil,
 ) -> String {
     var result = source
-    let selected = rules ?? ["step-paragraph-spacing"]
+    let selected = rules ?? ["step-paragraph-spacing", "multiline-statement-spacing"]
     while true {
         let file = Source(path: path, text: result)
         guard !file.tree.hasError else {

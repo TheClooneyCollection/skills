@@ -27,3 +27,22 @@ private let step = "step-paragraph-spacing"
         #expect(format(source: source, rules: [step]) == source)
     }
 }
+
+@Test func multilineFixRoundTripAndIdempotence() {
+    let rule = "multiline-statement-spacing"
+    for body in ["call(\n    value\n)", "if ready {\n    act()\n} else {\n    recover()\n}"] {
+        let source = "func work() {\nprepare()\n// Attached explanation.\n" + body + " // Trailing explanation.\nfinish()\n}"
+        let result = format(source: source, rules: [rule])
+        #expect(result.contains("prepare()\n\n// Attached explanation."))
+        #expect(result.contains("// Trailing explanation.\n\nfinish()"))
+        #expect(lint(sources: ["Example.swift": result]).filter { $0.rule == rule }.isEmpty)
+        #expect(format(source: result, rules: [rule]) == result)
+    }
+    for source in [
+        "func work() {\ncall(\nvalue\n)\n}",
+        "func work() {\nprepare()\n// stylelint:disable:next multiline-statement-spacing - Preserve generated layout.\ncall(\nvalue\n)\nfinish()\n}",
+        "func work() {\nlet text = \"\"\"\ntext\n\"\"\"\nfinish()\n}",
+    ] {
+        #expect(format(source: source, rules: [rule]) == source)
+    }
+}

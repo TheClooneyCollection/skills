@@ -90,4 +90,4 @@ Trailing closure bodies use separate lines (`trailing-closure-layout`); see [lay
 
 Wrapped chains use one member per line and expanded final arguments; `multiline_function_chains` is enabled, while property members and forcing final arguments to wrap remain review checks.
 
-The syntax formatter (`style-lint-syntax --fix`, or `--check-format` without writes) inserts missing `step-paragraph-spacing` gaps. It shares lint recognition and suppressions, preserves attached comments and literal contents, and leaves same-line statements or malformed input for review.
+The syntax formatter (`style-lint-syntax --fix`, or `--check-format` without writes) inserts missing `step-paragraph-spacing` and `multiline-statement-spacing` gaps. It shares lint recognition and suppressions, preserves attached comments and literal contents, and leaves same-line statements or malformed input for review.

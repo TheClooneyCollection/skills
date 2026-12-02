@@ -387,6 +387,7 @@ final class RuleVisitor: SyntaxVisitor {
         let statements = Array(node)
         for (index, statement) in statements.enumerated() where multilineStatement(statement) {
             var missing: [String] = []
+            var edits: [TextEdit] = []
             if index > 0 {
                 let previousEnd = statementEnd(statements[index - 1])
                 if
@@ -396,6 +397,14 @@ final class RuleVisitor: SyntaxVisitor {
                     )
                 {
                     missing.append("before")
+                    if
+                        let edit = gapEdit(
+                            after: previousEnd,
+                            before: attachedStart(statement, after: previousEnd),
+                        )
+                    {
+                        edits.append(edit)
+                    }
                 }
             }
             if index + 1 < statements.count {
@@ -407,7 +416,22 @@ final class RuleVisitor: SyntaxVisitor {
                     )
                 {
                     missing.append("after")
+                    if
+                        let edit = gapEdit(
+                            after: end,
+                            before: attachedStart(statements[index + 1], after: end),
+                        )
+                    {
+                        edits.append(edit)
+                    }
                 }
+            }
+            if !edits.isEmpty {
+                fixes.append(ProposedFix(
+                    line: file.line(node: statement),
+                    rule: "multiline-statement-spacing",
+                    edits: edits,
+                ))
             }
             if !missing.isEmpty {
                 report(
