@@ -36,7 +36,7 @@ A test file is one under a folder whose name ends in `Tests` (`--test-suffix` on
 | `scripts/lint.sh` | SwiftFormat `--lint`, then SwiftLint `--strict`. |
 | `scripts/format.sh` | SwiftLint `--fix`, then SwiftFormat. |
 
-These entries run both tools even if the first fails. SwiftLint discovers the root and nested test configurations.
+SwiftFormat’s `blankLinesAfterGuardStatements` is disabled because it removes the gaps required between multiline guard blocks. These entries run both tools even if the first fails. SwiftLint discovers the root and nested test configurations.
 
 ## Our style scripts
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Preserve guard gaps through formatting
+
+`v1.29.1` · 2026-12-02 · Fix
+
+- Disable the conflicting SwiftFormat guard-gap rule and test that standard formatting preserves custom multiline-block spacing.
+
 ## Fix independent statement order
 
 `v1.29.0` · 2026-12-02 · Feature

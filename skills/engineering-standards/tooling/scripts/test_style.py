@@ -5,6 +5,7 @@ Change it there first, then copy it into projects.
 """
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,14 @@ def rules(source, others=None, path='Example.swift'):
 
 
 class StyleFlows(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('swiftformat'), 'SwiftFormat is not installed')
+    def test_swiftformat_preserves_gaps_between_multiline_guards(self):
+        source = 'func work() {\n    guard a else {\n        return\n    }\n\n    guard b else {\n        return\n    }\n}\n'
+        config = Path(__file__).resolve().parents[1] / 'swiftformat'
+        result = subprocess.run(['swiftformat', 'stdin', '--config', str(config)], input=source,
+                                text=True, capture_output=True, check=True)
+        self.assertEqual(source, result.stdout)
+
     def test_comments_strings_raw_multiline_and_nested_comments_are_not_code(self):
         source = '''// default: UILabel() })
 /* outer /* struct Fake { let a: A } */ default: */
