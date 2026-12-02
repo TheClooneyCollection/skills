@@ -478,6 +478,60 @@ struct Other {
         source = 'struct S {\n    let dependency: Dependency\n    var action: (() -> Void)?\n}\n'
         self.assertTrue(self.findings(source, 'property-order'))
 
+    def test_inline_mainactor_header_falls_back_to_name_order_for_grouped_init(self):
+        source = """import Foundation
+
+@MainActor final class RoundUpViewModel {
+    private let log: Log
+    private let now: Dependencies.Now
+    private let token: AccessToken
+    private let remote: Remote
+    private let calendar: Calendar
+    private let transferStore: TransferStore
+
+    private let onChooseGoal: @MainActor (Account) -> Void
+    private let onUnauthorized: @MainActor () -> Void
+
+    private(set) var state: State {
+        didSet { onChange?(state) }
+    }
+
+    var onChange: (@MainActor (State) -> Void)?
+    private var isStopped = false
+
+    init(
+        log: @escaping Log,
+        now: @escaping Dependencies.Now,
+        token: AccessToken,
+        remote: Remote,
+        calendar: Calendar,
+        transferStore: TransferStore,
+        onChooseGoal: @escaping @MainActor (Account) -> Void,
+        onUnauthorized: @escaping @MainActor () -> Void,
+    ) {
+        self.log = log
+        self.now = now
+        self.token = token
+        self.remote = remote
+        self.calendar = calendar
+        self.transferStore = transferStore
+        self.onChooseGoal = onChooseGoal
+        self.onUnauthorized = onUnauthorized
+        state = .idle
+    }
+}
+"""
+        self.assertEqual([21], [f.line for f in self.findings(source, 'param-order')])
+        # Same closure types and groups: separating the class attribute restores
+        # recognition of log, so the init follows the complete property groups.
+        split = source.replace('@MainActor final class', '@MainActor\nfinal class')
+        self.assertFalse(self.findings(split, 'param-order'))
+        # The fallback wants onChooseGoal (12) before transferStore (13).
+        reordered = source.replace(
+            '        transferStore: TransferStore,\n        onChooseGoal: @escaping @MainActor (Account) -> Void,',
+            '        onChooseGoal: @escaping @MainActor (Account) -> Void,\n        transferStore: TransferStore,')
+        self.assertFalse(self.findings(reordered, 'param-order'))
+
     def test_comments_strings_and_locals_do_not_create_findings(self):
         source = '// func work(long: Int = 0, a: Int) {}\nlet text = "func work(long: Int = 0, a: Int) {}"\nfunc work() { let longer = 0; let a = 1 }'
         for rule in ('property-order', 'param-order', 'no-default-params'):
