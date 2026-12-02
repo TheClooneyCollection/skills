@@ -213,6 +213,13 @@ extension RuleVisitor {
                 return ($0.key.count, $0.key) < ($1.key.count, $1.key)
             }
             if run.map(\.key) != sorted.map(\.key) {
+                if !constraints, !run.contains(where: \.multiline) {
+                    proposeStatementFix(
+                        run.map(\.node),
+                        sorted: sorted.map(\.node),
+                        block: Array(node),
+                    )
+                }
                 report(
                     line: file.line(node: run[0].node),
                     rule: "statement-order",

@@ -73,3 +73,25 @@ private let step = "step-paragraph-spacing"
         #expect(format(source: source, rules: [rule]) == source)
     }
 }
+
+@Test func statementFixRoundTripAndIdempotence() {
+    let rule = "statement-order"
+    let source = "func work() {\n    view.longName = 1\n    view.x = 2\n}"
+    let result = format(source: source, rules: [rule])
+    #expect(result == "func work() {\n    view.x = 2\n    view.longName = 1\n}")
+    #expect(lint(sources: ["Example.swift": result]).filter { $0.rule == rule }.isEmpty)
+    #expect(format(source: result, rules: [rule]) == result)
+    for body in [
+        "a.longName = b.x\n    b.x = 2",
+        "view.longName = 1 // Keep order.\n    view.x = 2",
+        "// Attached explanation.\n    view.longName = 1\n    view.x = 2",
+        "view.longName = 1\n    // Boundary.\n    view.x = 2",
+        "unknown()\n    view.longName = 1\n    view.x = 2",
+        "view.longName = 1\n    view.x = 2\n    unknown()",
+        "// stylelint:disable:next statement-order - Preserve observer order.\n    view.longName = 1\n    view.x = 2",
+        "view.snp.makeConstraints { make in\n        make.bottom.equalTo(0)\n        make.top.equalTo(0)\n    }",
+    ] {
+        let input = "func work() {\n    " + body + "\n}"
+        #expect(format(source: input, rules: [rule]) == input)
+    }
+}

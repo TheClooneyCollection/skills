@@ -1,5 +1,11 @@
 # Changelog
 
+## Fix independent statement order
+
+`v1.29.0` · 2026-12-02 · Feature
+
+- Reuse lint dependency checks to sort eligible whole paragraphs; preserve comments, suppressions, unclassified work and constraint runs for review.
+
 ## Fix trailing closure layout
 
 `v1.28.0` · 2026-12-02 · Feature

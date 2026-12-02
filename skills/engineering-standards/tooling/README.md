@@ -93,3 +93,5 @@ Wrapped chains use one member per line and expanded final arguments; `multiline_
 The syntax formatter (`style-lint-syntax --fix`, or `--check-format` without writes) inserts missing `step-paragraph-spacing` and `multiline-statement-spacing` gaps. It shares lint recognition and suppressions, preserves attached comments and literal contents, and leaves same-line statements or malformed input for review.
 
 `trailing-closure-layout` fixes insert body/closing-brace line breaks with the enclosing indentation. Closures containing comments remain unchanged for review; strings and closure signatures are preserved.
+
+`statement-order` fixes only whole comment-free paragraphs of independent single-line statements already classified by the lint. Dependencies, unclassified work, same-line siblings and SnapKit runs stay for review. No fix crosses a comment or changes a suppressed finding.
