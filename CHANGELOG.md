@@ -1,5 +1,12 @@
 # Changelog
 
+## Respect initializer calls and framework parameter order
+
+`v1.19.1` · 2026-12-02 · Fix
+
+- Exclude initializer calls and static properties from declaration-order checks; preserve common delegate signatures, typealiased trailing closures and protocol default implementations.
+- Correct the structure examples and document case-sensitive ties and unsupported property forms.
+
 ## Order Swift properties and parameters by name
 
 `v1.19.0` · 2026-12-02 · Feature

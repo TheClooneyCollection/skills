@@ -85,10 +85,19 @@ FUNCTION = re.compile(r'\b(func\s+(\w+|[=<>!+*/%-]+)|init[?!]?)(?:<[^{}\n]+>)?\s
 PROPERTY = re.compile(r'^\s*(?:(?:private(?:\(set\))?|fileprivate|internal|public|static|nonisolated|final)\s+)*(?:let|var)\s+(\w+)\s*[:=]')
 
 
+def function_matches(code, start=0, end=None):
+    for match in FUNCTION.finditer(code, start, len(code) if end is None else end):
+        # init is also a member expression: super.init, Self.init and .init.
+        # Masked comments and whitespace may separate the dot and keyword.
+        if match[2] is None and code[:match.start()].rstrip().endswith('.'):
+            continue
+        yield match
+
+
 def declarations(code):
     braces = pairs(code)
     parens = pairs(code, '(', ')')
-    for match in FUNCTION.finditer(code):
+    for match in function_matches(code):
         opening = match.end() - 1
         close = parens.get(opening)
         if close is None:
@@ -171,12 +180,13 @@ def fixed_signature(code, match, params):
         if end is None or protocol.end() <= match.start() < end:
             continue
         conforms = any(t.end() <= match.start() < braces.get(t.end()-1, 0)
-                       and re.search(r':[^{}]*\b'+re.escape(protocol[1])+r'\b', t[0])
+                       and (re.search(r':[^{}]*\b'+re.escape(protocol[1])+r'\b', t[0])
+                            or (t[1] == 'extension' and t[2] == protocol[1]))
                        for t in TYPE.finditer(code))
         if not conforms:
             continue
         parens = pairs(code, '(', ')')
-        for requirement in FUNCTION.finditer(code, protocol.end(), end):
+        for requirement in function_matches(code, protocol.end(), end):
             close = parens.get(requirement.end()-1)
             if close is not None and (requirement[2] or 'init') == name:
                 if [p[1] for p in parameters(code, requirement, close)] == labels:
@@ -219,6 +229,8 @@ def property_layout(source, code):
 
 def closure_parameter(tail):
     typ = tail.split('=', 1)[0].strip()
+    if re.search(r'@(escaping|autoclosure)\b', typ):
+        return True
     typ = re.sub(r'@\w+(?:\([^)]*\))?\s*', '', typ)
     # Unwrap optional/parenthesized function types, not tuples or containers.
     while typ.startswith('(') and pairs(typ, '(', ')').get(0) == len(typ.rstrip('?!'))-1:
@@ -237,7 +249,7 @@ def closure_parameter(tail):
 
 def parameter_findings(code, source):
     parens = pairs(code, '(', ')')
-    for match in FUNCTION.finditer(code):
+    for match in function_matches(code):
         close = parens.get(match.end()-1)
         if close is None:
             continue
@@ -284,7 +296,8 @@ def property_groups(source):
         position = offsets[i] if i < len(offsets) else len(code)
         owners = [(a,b) for a,b in braces.items() if a < position < b]
         owner = max(owners, default=None)
-        safe = match and owner in types and not any(c in line for c in '{};')
+        safe = (match and owner in types and not any(c in line for c in '{};')
+                and not re.search(r'\bstatic\b', line[:match.end(1)]))
         if safe and i and lines[i-1].lstrip().startswith('@'):
             safe = False
         if safe:
@@ -359,7 +372,9 @@ LIFECYCLE = {
     'viewWillLayoutSubviews', 'viewDidLayoutSubviews', 'didMove',
     'willMove', 'traitCollectionDidChange', 'viewSafeAreaInsetsDidChange',
 }
-CONFORMANCE_CALLBACKS = {'tableView', 'numberOfSections', 'textViewDidChange',
+CONFORMANCE_CALLBACKS = {'tableView', 'collectionView', 'textField', 'scrollView',
+                         'urlSession', 'URLSession', 'searchBar', 'pickerView',
+                         'gestureRecognizer', 'numberOfSections', 'textViewDidChange',
                          'textViewDidBeginEditing', 'textViewDidEndEditing'}
 FRAMEWORK = LIFECYCLE | CONFORMANCE_CALLBACKS | {
     'scene', 'application', 'sceneDidDisconnect', 'sceneDidBecomeActive',

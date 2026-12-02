@@ -4,6 +4,7 @@ From the engineering-standards skill: https://github.com/TheClooneyCollection/sk
 Change it there first, then copy it into projects.
 """
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -387,6 +388,60 @@ struct Other {
 }
 """
         self.assertEqual([2, 8], [f.line for f in self.findings(source, 'param-order')])
+
+    def test_init_calls_are_not_declarations(self):
+        for receiver in ('super.', 'self.', 'Foo.', '.', 'super. /* reason */\n    '):
+            source = 'class Screen {\n    init() {\n        '+receiver+'init(nibName: nil, bundle: nil)\n    }\n}\n'
+            self.assertFalse(self.findings(source, 'param-order'))
+            self.assertFalse(self.findings(source, 'init-order'))
+        self.assertTrue(self.findings('init(longer: Int, x: Int) {}', 'param-order'))
+
+    def test_common_delegate_signatures_preserve_framework_order(self):
+        signatures = (
+            'collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath)',
+            'urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?)',
+            'textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String)',
+            'scrollView(_ scrollView: UIScrollView, willEndDragging velocity: CGPoint, targetContentOffset offset: UnsafeMutablePointer<CGPoint>)',
+            'searchBar(_ searchBar: UISearchBar, textDidChange text: String)',
+            'pickerView(_ pickerView: UIPickerView, numberOfRowsInComponent component: Int)',
+            'gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch)',
+        )
+        for signature in signatures:
+            with self.subTest(signature=signature):
+                source = 'func '+signature+' {}'
+                self.assertFalse(self.findings(source, 'param-order'))
+                self.assertFalse(self.findings(source, 'unlabeled'))
+
+    def test_static_properties_do_not_join_instance_groups_or_move(self):
+        source = 'struct S {\n    static let longConstant = 1\n    let a: Int\n    init(a: Int) { self.a = a }\n}\n'
+        self.assertFalse(self.findings(source, 'property-order'))
+        self.assertEqual(source, format_source(source))
+
+    def test_annotated_typealias_closure_can_trail(self):
+        for marker in ('@escaping', '@autoclosure', '@autoclosure @escaping'):
+            self.assertFalse(self.findings('func work(longer: Int, go: '+marker+' Action) {}', 'param-order'))
+        self.assertTrue(self.findings('func work(longer: @escaping Action, go: @escaping Action) {}', 'param-order'))
+
+    def test_protocol_default_implementation_does_not_duplicate_requirement(self):
+        source = 'protocol P {\n    func work(longer: Int, x: Int)\n}\nextension P {\n    func work(longer: Int, x: Int) {}\n}\n'
+        self.assertEqual([2], [f.line for f in self.findings(source, 'param-order')])
+
+    def test_name_ties_are_case_sensitive(self):
+        self.assertFalse(self.findings('func work(A: Int, a: Int) {}', 'param-order'))
+        self.assertTrue(self.findings('func work(a: Int, A: Int) {}', 'param-order'))
+
+    def test_structure_document_examples_obey_name_order(self):
+        doc = Path(__file__).resolve().parents[2] / 'references' / 'structure.md'
+        if not doc.exists():
+            self.skipTest('Structure reference is available in the skills source repository only.')
+        text = doc.read_text()
+        samples = re.findall(r'```swift\n(.*?)```', text, re.S)
+        samples += [snippet for snippet in re.findall(r'`([^`\n]+)`', text)
+                    if snippet.startswith('func ')]
+        for sample in samples:
+            for rule in ('param-order', 'property-order', 'no-default-params'):
+                with self.subTest(sample=sample, rule=rule):
+                    self.assertFalse(self.findings(sample, rule))
 
     def test_comments_strings_and_locals_do_not_create_findings(self):
         source = '// func work(long: Int = 0, a: Int) {}\nlet text = "func work(long: Int = 0, a: Int) {}"\nfunc work() { let longer = 0; let a = 1 }'
