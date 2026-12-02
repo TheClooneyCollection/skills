@@ -4,7 +4,7 @@ Make nested structure visible while keeping complete short expressions compact.
 
 17. **Show each level.** Keep a complete short call, declaration or single condition on one line when it fits. Once it spans lines, show each item and nesting level separately. Swift forms:
 
-    **Step paragraphs.** Split function bodies by step: one step per paragraph, with a blank line between paragraphs. Keep creating related values together, then storing them, presenting and notifying as separate steps. A `super.x()` call is its own paragraph. Separate a local declaration from the statements configuring it; keep consecutive configuration of the same object together. `step-paragraph-spacing` checks the blank after a super call and between a local `let`/`var` declaration and a following non-declaration; other step boundaries remain review decisions. Step boundaries are semantic and reviewed; independent statements within each paragraph follow the key-path order in rule 15.
+    **Step paragraphs.** Split function bodies by step: one step per paragraph, with a blank line between paragraphs. Keep creating related values together, then storing them, presenting and notifying as separate steps. A `super.x()` call is its own paragraph. Separate a local declaration from the statements configuring it; use one object per configuration paragraph, keeping its consecutive configuration together. `step-paragraph-spacing` checks the blank after a super call (including `try`/`await`) and between a local `let`/`var` declaration and a following non-declaration; other step boundaries remain review decisions. Step boundaries are semantic and reviewed; independent statements within each paragraph follow the key-path order in rule 15.
 
     ```swift
     func show(item: Item) {
@@ -46,6 +46,6 @@ Make nested structure visible while keeping complete short expressions compact.
     )
     ```
 
-    **Trailing closures.** Put every nonempty trailing closure body on separate lines, with its closing brace on its own line (`trailing-closure-layout`). This includes single-expression and additional trailing closures; empty closures and closures passed inside argument parentheses are exempt.
+    **Trailing closures.** Put every nonempty trailing closure body on separate lines, with its closing brace on its own line (`trailing-closure-layout`). This includes single-expression and additional trailing closures; empty closures and closures passed inside argument parentheses are exempt, including trailing calls nested inside function or macro arguments.
 
     **Wrapped member chains.** Once a chain wraps, put each `.member` on its own line and expand the final call’s arguments, one per line. SwiftLint’s enabled `multiline_function_chains` checks chained calls; property members and expanding an otherwise single-line final argument list need review. SwiftFormat formats argument lists once they wrap; it does not enforce those two cases.

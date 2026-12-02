@@ -15,15 +15,15 @@ private func layoutFindings(_ source: String, rule: String) -> [Finding] {
         rule: "statement-order",
     ).isEmpty)
     #expect(layoutFindings("func work() {\n    b.x = 1\n    a.x = 2\n}", rule: "statement-order")
-        .count == 1)
+        .isEmpty)
     #expect(layoutFindings(
         "func work() {\n    panel.configure(value: 1)\n    x.configure(value: 2)\n}",
         rule: "statement-order",
-    ).count == 1)
+    ).isEmpty)
     #expect(layoutFindings(
         "func work() {\n    a.setValue(\n        1\n    )\n    panel.setValue(2)\n}",
         rule: "statement-order",
-    ).count == 1)
+    ).isEmpty)
 }
 
 @Test func statementOrderLeavesDependenciesAndUnknownEffectsToReview() {
@@ -125,4 +125,31 @@ private func layoutFindings(_ source: String, rule: String) -> [Finding] {
         "// stylelint:disable:next trailing-closure-layout - Preserve generated callback layout.\n" +
         source
     #expect(layoutFindings(suppressed, rule: "trailing-closure-layout").isEmpty)
+}
+
+@Test func reviewExceptionsShareLintAndFormatterBehavior() {
+    for source in [
+        "#expect(store.access { $0.records } == expected)",
+        "consume((view as? View).map { [$0] } ?? [])",
+        "consume(value: items.map { $0.name })",
+    ] {
+        #expect(layoutFindings(source, rule: "trailing-closure-layout").isEmpty)
+        #expect(format(source: source, rules: ["trailing-closure-layout"]) == source)
+    }
+    let separateObjects = "func work() {\nlabel.alpha = 1\nlabel.textColor = .red\nview.alpha = 1\n}"
+    #expect(layoutFindings(separateObjects, rule: "statement-order").isEmpty)
+    #expect(format(source: separateObjects, rules: ["statement-order"]) == separateObjects)
+    let mixedParagraph = "func work() {\nlabel.textColor = .red\nlabel.alpha = 1\nview.alpha = 1\n}"
+    #expect(layoutFindings(mixedParagraph, rule: "statement-order").count == 1)
+    #expect(format(source: mixedParagraph, rules: ["statement-order"]) == mixedParagraph)
+    for prefix in ["try await ", "await ", "try? "] {
+        let source = "func work() async throws {\n" + prefix + "super.prepare()\nconfigure()\n}"
+        #expect(layoutFindings(source, rule: "step-paragraph-spacing").count == 1)
+        #expect(layoutFindings(format(source: source), rule: "step-paragraph-spacing").isEmpty)
+    }
+    let accessor = "var value: Int {\nlet result = make()\nreturn result\n}"
+    #expect(layoutFindings(accessor, rule: "step-paragraph-spacing").count == 1)
+    #expect(layoutFindings(format(source: accessor), rule: "step-paragraph-spacing").isEmpty)
+    let condition = "func work() -> Int {\n    return if\n        a,\n        b\n    {\n        1\n    } else {\n        2\n    }\n}"
+    #expect(layoutFindings(condition, rule: "condition-layout").isEmpty)
 }

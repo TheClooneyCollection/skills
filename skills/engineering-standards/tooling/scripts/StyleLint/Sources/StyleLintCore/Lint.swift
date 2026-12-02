@@ -190,6 +190,16 @@ final class RuleVisitor: SyntaxVisitor {
     }
 
     override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
+        var ancestor = node.parent
+        while let current = ancestor {
+            if current.is(LabeledExprSyntax.self) {
+                return .visitChildren
+            }
+            if current.is(CodeBlockItemSyntax.self) || current.is(ClosureExprSyntax.self) {
+                break
+            }
+            ancestor = current.parent
+        }
         let closures = [node.trailingClosure].compactMap(\.self) + node.additionalTrailingClosures
             .map(\.closure)
         for closure in closures {
@@ -450,7 +460,10 @@ final class RuleVisitor: SyntaxVisitor {
     func checkStepParagraphs(_ node: CodeBlockItemListSyntax) {
         var parent = node.parent
         while let current = parent {
-            if current.is(CodeBlockSyntax.self) || current.is(ClosureExprSyntax.self) {
+            if
+                current.is(CodeBlockSyntax.self) || current.is(ClosureExprSyntax.self) || current
+                    .is(AccessorBlockSyntax.self)
+            {
                 break
             }
             if current.is(SourceFileSyntax.self) {
@@ -462,7 +475,20 @@ final class RuleVisitor: SyntaxVisitor {
         for (first, next) in zip(statements, statements.dropFirst()) {
             let declaration = first.item.is(VariableDeclSyntax.self) && !next.item
                 .is(DeclSyntax.self)
-            let call = first.item.as(FunctionCallExprSyntax.self)
+            var expression = first.item.as(ExprSyntax.self)
+            while let current = expression {
+                if let wrapped = current.as(TryExprSyntax.self) {
+                    expression = wrapped.expression
+                } else if
+                    let wrapped = current
+                        .as(AwaitExprSyntax.self)
+                {
+                    expression = wrapped.expression
+                } else {
+                    break
+                }
+            }
+            let call = expression?.as(FunctionCallExprSyntax.self)
             let member = call?.calledExpression.as(MemberAccessExprSyntax.self)
             let superCall = member?.base?.is(SuperExprSyntax.self) == true
             guard declaration || superCall else {
@@ -511,7 +537,7 @@ final class RuleVisitor: SyntaxVisitor {
             .trimmingCharacters(in: .whitespaces)
         // A chained branch may keep `} else if` together; conditions start below it.
         let chain = keyword.text == "if" && ["else", "} else"].contains(keywordPrefix)
-        var valid = keywordPrefix.isEmpty || chain
+        var valid = keywordPrefix.isEmpty || chain || keywordPrefix == "return"
         var previousLine = keywordLine
         var conditionIndent: String?
         for condition in conditions {

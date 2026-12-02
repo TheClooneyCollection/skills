@@ -1,5 +1,12 @@
 # Changelog
 
+## Align style checks with review boundaries
+
+`v1.29.2` · 2026-12-02 · Fix
+
+- Exempt trailing closures nested in arguments in both lint and fixes; keep object configuration runs separate and multiline statements outside ordering.
+- Cover awaited super calls, computed accessors and return-if conditions; consolidate rule and formatter documentation.
+
 ## Preserve guard gaps through formatting
 
 `v1.29.1` · 2026-12-02 · Fix

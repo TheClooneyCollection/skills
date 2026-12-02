@@ -223,12 +223,15 @@ extension RuleVisitor {
                 report(
                     line: file.line(node: run[0].node),
                     rule: "statement-order",
-                    message: "Order independent configuration statements by key-path length, then name; multiline statements last. Keep effect-dependent order with a reasoned suppression.",
+                    message: "Order independent single-line configuration statements for this object by key-path length, then name. Keep effect-dependent order with a reasoned suppression.",
                 )
             }
         }
         for item in node {
-            guard let candidate = orderedStatement(item, constraints: constraints) else {
+            guard
+                let candidate = orderedStatement(item, constraints: constraints),
+                !candidate.multiline
+            else {
                 flush()
                 continue
             }
@@ -239,7 +242,8 @@ extension RuleVisitor {
                     first: file.endLine(node: previous.node),
                     second: file.line(node: item),
                 ) ||
-                item.leadingTrivia.contains(where: \.isComment)
+                item.leadingTrivia.contains(where: \.isComment) ||
+                (!constraints && previous.root != candidate.root)
             {
                 flush()
             }
