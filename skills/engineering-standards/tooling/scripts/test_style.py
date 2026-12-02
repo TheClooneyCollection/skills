@@ -481,16 +481,16 @@ struct Other {
     def test_inline_type_attributes_preserve_grouped_init_order(self):
         source = """import Foundation
 
-@MainActor final class RoundUpViewModel {
+@MainActor final class SummaryViewModel {
     private let log: Log
-    private let now: Dependencies.Now
-    private let token: AccessToken
-    private let remote: Remote
-    private let calendar: Calendar
-    private let transferStore: TransferStore
+    private let now: Environment.Now
+    private let scope: SessionToken
+    private let client: Client
+    private let renderer: Renderer
+    private let resourceStore: ResourceStore
 
-    private let onChooseGoal: @MainActor (Account) -> Void
-    private let onUnauthorized: @MainActor () -> Void
+    private let onChooseItem: @MainActor (Item) -> Void
+    private let onDisconnected: @MainActor () -> Void
 
     private(set) var state: State {
         didSet { onChange?(state) }
@@ -501,22 +501,22 @@ struct Other {
 
     init(
         log: @escaping Log,
-        now: @escaping Dependencies.Now,
-        token: AccessToken,
-        remote: Remote,
-        calendar: Calendar,
-        transferStore: TransferStore,
-        onChooseGoal: @escaping @MainActor (Account) -> Void,
-        onUnauthorized: @escaping @MainActor () -> Void,
+        now: @escaping Environment.Now,
+        scope: SessionToken,
+        client: Client,
+        renderer: Renderer,
+        resourceStore: ResourceStore,
+        onChooseItem: @escaping @MainActor (Item) -> Void,
+        onDisconnected: @escaping @MainActor () -> Void,
     ) {
         self.log = log
         self.now = now
-        self.token = token
-        self.remote = remote
-        self.calendar = calendar
-        self.transferStore = transferStore
-        self.onChooseGoal = onChooseGoal
-        self.onUnauthorized = onUnauthorized
+        self.scope = scope
+        self.client = client
+        self.renderer = renderer
+        self.resourceStore = resourceStore
+        self.onChooseItem = onChooseItem
+        self.onDisconnected = onDisconnected
         state = .idle
     }
 }
@@ -529,8 +529,8 @@ struct Other {
                 self.assertFalse(self.findings(attributed, 'param-order'))
         # With every stored field recognized, preserve the responsibility groups.
         reordered = source.replace(
-            '        transferStore: TransferStore,\n        onChooseGoal: @escaping @MainActor (Account) -> Void,',
-            '        onChooseGoal: @escaping @MainActor (Account) -> Void,\n        transferStore: TransferStore,')
+            '        resourceStore: ResourceStore,\n        onChooseItem: @escaping @MainActor (Item) -> Void,',
+            '        onChooseItem: @escaping @MainActor (Item) -> Void,\n        resourceStore: ResourceStore,')
         self.assertTrue(self.findings(reordered, 'param-order'))
 
     def test_comments_strings_and_locals_do_not_create_findings(self):

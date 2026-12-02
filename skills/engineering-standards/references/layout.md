@@ -7,16 +7,16 @@ Make nested structure visible while keeping complete short expressions compact.
     **Step paragraphs.** Split function bodies by step: one step per paragraph, with a blank line between paragraphs. Keep creating related values together, then storing them, presenting and notifying as separate steps. This is a review rule, not linted: step boundaries are semantic.
 
     ```swift
-    func showDetails() {
-        let viewModel = makeViewModel()
-        let screen = DetailScreen(viewModel: viewModel)
+    func show(item: Item) {
+        let model = makeModel(item: item)
+        let screen = DetailScreen(model: model)
 
-        self.viewModel = viewModel
+        self.model = model
         self.screen = screen
 
-        navigationController.setViewControllers([screen], animated: false)
+        navigationController.pushViewController(screen, animated: false)
 
-        onNavigation?(.detailsShown)
+        onNavigation?(.itemShown)
     }
     ```
 
