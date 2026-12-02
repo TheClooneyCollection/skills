@@ -18,7 +18,7 @@ Principle first, then the Swift form as one example; in another language, use it
 ## Reference
 
 - Read [structure.md](references/structure.md) when organizing files by concept, separating view models from view states, narrowing per-view-model dependencies, wiring dependencies, configuring UIKit views, defining configuration, concurrency, validation and error boundaries, choosing request serialization or boundary payloads, designing one signature per use case, naming functions and their argument labels, ordering properties and function parameters or matching init parameters and assignments to property groups or suppressing a conflicting `param-order` diagnostic locally, restricting app-source parameter defaults and allowing test defaults, grouping members and function stages or ordering independent configuration statements, or choosing enum projections versus behavioural pattern matching.
-- Read [layout.md](references/layout.md) when reviewing semantic step paragraphs and declaration/configuration gaps (`step-paragraph-spacing`), separating multiline statements and control-flow blocks (`multiline-statement-spacing`), or formatting multi-condition `guard`/`if`/`while` statements (`condition-layout`), multiline arguments, parameters or nested calls.
+- Read [layout.md](references/layout.md) when reviewing semantic step paragraphs and declaration/configuration gaps (`step-paragraph-spacing`), separating multiline statements and control-flow blocks (`multiline-statement-spacing`), or formatting multi-condition `guard`/`if`/`while` statements (`condition-layout`), multiline arguments, parameters, nested calls, trailing closure bodies (`trailing-closure-layout`) or wrapped member chains (partly checked by `multiline_function_chains`).
 - Read [screen-state.md](references/screen-state.md) when deriving screen state, formatting values, guarding async actions, extracting components or documenting escape hatches.
 - Read [tests.md](references/tests.md) when choosing test boundaries, recording fixture provenance, covering screen states offline or verifying request wire output.
 - Read [tooling/README.md](tooling/README.md) when adding SwiftFormat, SwiftLint or the style lint scripts to a Swift project, suppressing a style finding, or changing the tooling. Change the tooling in this folder first, then copy it into projects.
@@ -26,5 +26,3 @@ Principle first, then the Swift form as one example; in another language, use it
 ## Done
 
 Each changed type has one job and a name that says it, every side effect enters through its initialiser, every new boundary has its own types and error, and each behaviour has a test that reads as the user's flow with only the world faked.
-
-Nonempty trailing closures use multiline bodies (`trailing-closure-layout`); see [layout](references/layout.md).

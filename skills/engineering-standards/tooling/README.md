@@ -87,3 +87,5 @@ This folder is the source. Change it here first, then copy it into projects, so 
 `step-paragraph-spacing` checks the gap after a direct `super` call and after a local `let`/`var` declaration followed by a non-declaration. Consecutive declarations and the end of a block need no extra gap; leading comments stay with the next statement. App and test sources use the same rule and suppressions. Grouping all configuration of an object remains a semantic review.
 
 Trailing closure bodies use separate lines (`trailing-closure-layout`); see [layout](../references/layout.md).
+
+Wrapped chains use one member per line and expanded final arguments; `multiline_function_chains` is enabled, while property members and forcing final arguments to wrap remain review checks.

@@ -83,3 +83,5 @@ Separate responsibilities and make dependencies, concurrency and domain boundari
 16. **Name projections; keep decisions explicit.** When case matching only extracts a value, put a named computed property on the enum and use it at the call site. Swift: `state.loadedItems` uses a `switch` inside the projection, returning the associated items for the matching case and `nil` otherwise. Keep `guard case` for validating an allowed action, unwrapping values needed together or exiting early; keep exhaustive `switch` for choosing behaviour. Optional projections and Boolean flags do not replace behavioural pattern matching.
 
 Nonempty trailing closures use multiline bodies (`trailing-closure-layout`); see [layout](layout.md).
+
+Wrapped chains use one member per line and expanded final arguments; `multiline_function_chains` is enabled, while property members and forcing final arguments to wrap remain review checks.

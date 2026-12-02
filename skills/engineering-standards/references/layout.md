@@ -46,4 +46,6 @@ Make nested structure visible while keeping complete short expressions compact.
     )
     ```
 
-**Trailing closures.** Put every nonempty trailing closure body on separate lines, with its closing brace on its own line (`trailing-closure-layout`). This includes single-expression and additional trailing closures; empty closures and closures passed inside argument parentheses are exempt.
+    **Trailing closures.** Put every nonempty trailing closure body on separate lines, with its closing brace on its own line (`trailing-closure-layout`). This includes single-expression and additional trailing closures; empty closures and closures passed inside argument parentheses are exempt.
+
+    **Wrapped member chains.** Once a chain wraps, put each `.member` on its own line and expand the final call’s arguments, one per line. SwiftLint’s enabled `multiline_function_chains` checks chained calls; property members and expanding an otherwise single-line final argument list need review. SwiftFormat formats argument lists once they wrap; it does not enforce those two cases.
