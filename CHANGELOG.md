@@ -1,5 +1,11 @@
 # Changelog
 
+## Recognize stored properties after attributed types
+
+`v1.19.3` · 2026-12-02 · Fix
+
+- Preserve the first stored property after inline type attributes, including MainActor, Observable and attributes with arguments, so grouped initializers need no workaround or suppression.
+
 ## Allow fixture defaults and identify class injection correctly
 
 `v1.19.2` · 2026-12-02 · Fix

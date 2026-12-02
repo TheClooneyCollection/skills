@@ -299,7 +299,7 @@ def property_groups(source):
         owner = max(owners, default=None)
         safe = (match and owner in types and not any(c in line for c in '{};')
                 and not re.search(r'\bstatic\b', line[:match.end(1)]))
-        if safe and i and lines[i-1].lstrip().startswith('@'):
+        if safe and i and clean[i-1].lstrip().startswith('@') and not TYPE.search(clean[i-1]):
             safe = False
         if safe:
             # Stored declarations only; multiline types/values are excluded.

@@ -478,7 +478,7 @@ struct Other {
         source = 'struct S {\n    let dependency: Dependency\n    var action: (() -> Void)?\n}\n'
         self.assertTrue(self.findings(source, 'property-order'))
 
-    def test_inline_mainactor_header_falls_back_to_name_order_for_grouped_init(self):
+    def test_inline_type_attributes_preserve_grouped_init_order(self):
         source = """import Foundation
 
 @MainActor final class RoundUpViewModel {
@@ -521,16 +521,17 @@ struct Other {
     }
 }
 """
-        self.assertEqual([21], [f.line for f in self.findings(source, 'param-order')])
-        # Same closure types and groups: separating the class attribute restores
-        # recognition of log, so the init follows the complete property groups.
-        split = source.replace('@MainActor final class', '@MainActor\nfinal class')
-        self.assertFalse(self.findings(split, 'param-order'))
-        # The fallback wants onChooseGoal (12) before transferStore (13).
+        for header in ('@MainActor final class', '@MainActor public final class',
+                       '@Observable final class', '@available(iOS 17, *) final class',
+                       '@MainActor @Observable final class', '@MainActor\nfinal class'):
+            with self.subTest(header=header):
+                attributed = source.replace('@MainActor final class', header)
+                self.assertFalse(self.findings(attributed, 'param-order'))
+        # With every stored field recognized, preserve the responsibility groups.
         reordered = source.replace(
             '        transferStore: TransferStore,\n        onChooseGoal: @escaping @MainActor (Account) -> Void,',
             '        onChooseGoal: @escaping @MainActor (Account) -> Void,\n        transferStore: TransferStore,')
-        self.assertFalse(self.findings(reordered, 'param-order'))
+        self.assertTrue(self.findings(reordered, 'param-order'))
 
     def test_comments_strings_and_locals_do_not_create_findings(self):
         source = '// func work(long: Int = 0, a: Int) {}\nlet text = "func work(long: Int = 0, a: Int) {}"\nfunc work() { let longer = 0; let a = 1 }'
