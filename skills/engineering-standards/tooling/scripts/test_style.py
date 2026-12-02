@@ -430,11 +430,11 @@ struct Other {
         self.assertFalse(self.findings('func work(A: Int, a: Int) {}', 'param-order'))
         self.assertTrue(self.findings('func work(a: Int, A: Int) {}', 'param-order'))
 
-    def test_structure_document_examples_obey_name_order(self):
+    def test_structure_and_layout_document_examples_obey_name_order(self):
         doc = Path(__file__).resolve().parents[2] / 'references' / 'structure.md'
         if not doc.exists():
             self.skipTest('Structure reference is available in the skills source repository only.')
-        text = doc.read_text()
+        text = doc.read_text() + '\n' + doc.with_name('layout.md').read_text()
         samples = re.findall(r'```swift\n(.*?)```', text, re.S)
         samples += [snippet for snippet in re.findall(r'`([^`\n]+)`', text)
                     if snippet.startswith('func ')]
