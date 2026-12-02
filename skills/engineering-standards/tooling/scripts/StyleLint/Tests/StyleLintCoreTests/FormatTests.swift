@@ -95,3 +95,18 @@ private let step = "step-paragraph-spacing"
         #expect(format(source: input, rules: [rule]) == input)
     }
 }
+
+@Test func gapBatchHandlesLargeBodiesAndSharedBoundaries() {
+    let body = (0..<110).map { "    let value\($0) = make()\n    use(value\($0))" }
+        .joined(separator: "\n")
+    let source = "func work() {\n" + body + "\n}"
+    let result = format(source: source)
+    #expect(lint(sources: ["Example.swift": result]).filter { $0.rule == "step-paragraph-spacing" }
+        .isEmpty)
+    #expect(format(source: result) == result)
+    let adjacent = "func work() {\nlet x = call(\n1\n)\nuse(x)\n}"
+    let spaced = format(source: adjacent)
+    #expect(spaced.contains(")\n\nuse(x)"))
+    #expect(!spaced.contains("\n\n\n"))
+    #expect(format(source: spaced) == spaced)
+}

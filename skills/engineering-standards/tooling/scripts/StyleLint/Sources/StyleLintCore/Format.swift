@@ -41,14 +41,17 @@ public func format(
             selected.contains(fix.rule) && findings
                 .contains { $0.line == fix.line && $0.rule == fix.rule }
         }
-        // Apply one proposal at a time, then reparse: offsets and suppression
-        // targets are always current, including nested statements.
+        // Gap insertions cannot overlap or change token attachment: batch them.
+        // Reparse around other edits so nested offsets and suppressions stay current.
         guard let fix = fixes.first else {
             return result
         }
 
+        let gapRules: Set<String> = ["step-paragraph-spacing", "multiline-statement-spacing"]
+        let edits = gapRules.contains(fix.rule) ? fixes.filter { gapRules.contains($0.rule) }
+            .flatMap(\.edits) : fix.edits
         var bytes = Array(result.utf8)
-        for edit in Set(fix.edits).sorted(by: { $0.start > $1.start }) {
+        for edit in Set(edits).sorted(by: { $0.start > $1.start }) {
             bytes.replaceSubrange(edit.start..<edit.end, with: edit.text.utf8)
         }
         let next = String(decoding: bytes, as: UTF8.self)

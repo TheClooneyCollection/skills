@@ -111,7 +111,8 @@ func run(arguments: [String]) throws -> Int32 {
                 if fix {
                     try result.write(toFile: path, atomically: true, encoding: .utf8)
                 }
-                print("\(path):1: warning: style-format syntax formatting needed")
+                print(fix ? "Formatted \(path)" :
+                    "\(path):1: warning: style-format syntax formatting needed")
             }
         }
         return checkFormat && changed ? 1 : 0
