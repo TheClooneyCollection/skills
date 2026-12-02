@@ -513,7 +513,7 @@ func invalidOrUnmatchedRangesAreReported(directive: String) {
     #expect(check(source: trailing, rule: "multiline-statement-spacing").map(\.line) == [2])
 }
 
-@Test func controlBlocksAndDeclarationsDoNotRequireStatementGaps() {
+@Test func controlBlocksNeedGapsButDeclarationsWithBodiesDoNot() {
     for block in [
         "if ready {\n    act()\n}",
         "guard ready else {\n    return\n}",
@@ -530,13 +530,23 @@ func invalidOrUnmatchedRangesAreReported(directive: String) {
         "let value = if ready {\n    1\n} else {\n    2\n}",
         "let value = switch state {\ncase .ready: 1\ndefault: 2\n}",
     ] {
-        #expect(
-            check(
-                source: "func work() {\nprepare()\n" + block + "\nfinish()\n}",
-                rule: "multiline-statement-spacing",
-            ).isEmpty,
-            "\(block)",
+        let findings = check(
+            source: "func work() {\nprepare()\n" + block + "\nfinish()\n}",
+            rule: "multiline-statement-spacing",
         )
+        if block.hasPrefix("func ") || block.hasPrefix("var value:") {
+            #expect(findings.isEmpty, "\(block)")
+        } else {
+            #expect(findings.map(\.line) == [3], "\(block)")
+            #expect(check(
+                source: "func work() {\n" + block + "\n}",
+                rule: "multiline-statement-spacing",
+            ).isEmpty)
+            #expect(check(
+                source: "func work() {\nprepare()\n\n" + block + "\n\nfinish()\n}",
+                rule: "multiline-statement-spacing",
+            ).isEmpty)
+        }
     }
 }
 

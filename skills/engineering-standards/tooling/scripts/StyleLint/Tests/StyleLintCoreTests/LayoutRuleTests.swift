@@ -84,3 +84,18 @@ private func layoutFindings(_ source: String, rule: String) -> [Finding] {
     #expect(lint(sources: ["AppTests/Example.swift": "func work() {\nlet x = 1\nuse(x)\n}"])
         .contains { $0.rule == "step-paragraph-spacing" })
 }
+
+@Test func adjacentBlocksNeedOneGapAndSingleLineBlocksAreUnchanged() {
+    let source = "func work() {\nif ready {\n    act()\n}\nwhile ready {\n    act()\n}\n}"
+    #expect(layoutFindings(source, rule: "multiline-statement-spacing").map(\.line) == [2, 5])
+    #expect(layoutFindings(
+        source.replacingOccurrences(of: "}\nwhile", with: "}\n\nwhile"),
+        rule: "multiline-statement-spacing",
+    ).isEmpty)
+    #expect(layoutFindings(
+        "func work() {\nprepare()\nif ready { act() }\nfinish()\n}",
+        rule: "multiline-statement-spacing",
+    ).isEmpty)
+    let chain = "func work() {\nif ready {\n    act()\n} else {\n    recover()\n}\n}"
+    #expect(layoutFindings(chain, rule: "multiline-statement-spacing").isEmpty)
+}

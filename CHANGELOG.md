@@ -1,5 +1,12 @@
 # Changelog
 
+## Separate multiline control-flow blocks
+
+`v1.24.0` · 2026-12-02 · Feature
+
+- Extend multiline-statement-spacing to control-flow blocks, retaining first/last-block exemptions and treating an else/catch chain as one statement.
+- Cover return and assigned if/switch expressions while leaving function and computed-property declarations exempt.
+
 ## Separate super calls and local declarations from execution
 
 `v1.23.0` · 2026-12-02 · Feature

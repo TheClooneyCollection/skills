@@ -258,8 +258,39 @@ final class RuleVisitor: SyntaxVisitor {
         return item.item.is(ThrowStmtSyntax.self)
     }
 
+    func fencedBlock(_ item: CodeBlockItemSyntax) -> Bool {
+        func control(_ expression: ExprSyntax) -> Bool {
+            expression.is(IfExprSyntax.self) || expression.is(SwitchExprSyntax.self)
+        }
+        if let expression = item.item.as(ExprSyntax.self) {
+            return control(expression)
+        }
+        if
+            let statement = item.item
+                .as(ExpressionStmtSyntax.self)
+        {
+            return control(statement.expression)
+        }
+        if let statement = item.item.as(ReturnStmtSyntax.self) {
+            return statement.expression.map(control) ?? false
+        }
+        if let variable = item.item.as(VariableDeclSyntax.self) {
+            return variable.bindings.contains { $0.initializer.map { control($0.value) } ?? false }
+        }
+        return item.item.is(GuardStmtSyntax.self) || item.item.is(ForStmtSyntax.self) ||
+            item.item.is(WhileStmtSyntax.self) || item.item.is(RepeatStmtSyntax.self) ||
+            item.item.is(DoStmtSyntax.self) || item.item.is(DeferStmtSyntax.self)
+    }
+
     func multilineStatement(_ item: CodeBlockItemSyntax) -> Bool {
-        guard spacingCandidate(item), file.endLine(node: item) > file.line(node: item) else {
+        guard file.endLine(node: item) > file.line(node: item) else {
+            return false
+        }
+
+        if fencedBlock(item) {
+            return true
+        }
+        guard spacingCandidate(item) else {
             return false
         }
 
