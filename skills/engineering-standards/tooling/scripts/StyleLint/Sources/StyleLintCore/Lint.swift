@@ -1,4 +1,5 @@
-// From the engineering-standards skill: https://github.com/TheClooneyCollection/skills/tree/main/skills/engineering-standards/tooling
+// From the engineering-standards skill:
+// https://github.com/TheClooneyCollection/skills/tree/main/skills/engineering-standards/tooling
 // Change it there first, then copy it into projects.
 
 import Foundation
@@ -13,7 +14,7 @@ public func lint(
     let files = sources.map { Source(path: $0.key, text: $0.value) }
     var rules = external.rules
     rules["single-use-internal"] = rules["single-use-internal"] ?? .advisory
-    for rule in ["stage-gaps", "default-in-switch", "shared-type-placement"] {
+    for rule in ["stage-gaps", "default-in-switch", "shared-type-placement", "condition-layout"] {
         rules[rule] = .error
     }
     var findings = external.findings.map { finding in
@@ -201,6 +202,89 @@ final class RuleVisitor: SyntaxVisitor {
                 }
             }
         }
+        return .visitChildren
+    }
+
+    func checkConditions(
+        keyword: TokenSyntax,
+        conditions: ConditionElementListSyntax,
+        body: CodeBlockSyntax,
+        elseKeyword: TokenSyntax? = nil,
+    ) {
+        guard conditions.count > 1 else {
+            return
+        }
+
+        let keywordLine = file.line(node: keyword)
+        let line = file.lines[keywordLine - 1]
+        let baseIndent = String(line.prefix { $0 == " " || $0 == "\t" })
+        func prefix(token: TokenSyntax) -> String {
+            let location = file.converter.location(for: token.positionAfterSkippingLeadingTrivia)
+            return String(
+                decoding: file.lines[location.line - 1].utf8.prefix(location.column - 1),
+                as: UTF8.self,
+            )
+        }
+        let keywordPrefix = prefix(token: keyword)
+            .trimmingCharacters(in: .whitespaces)
+        // A chained branch may keep `} else if` together; conditions start below it.
+        let chain = keyword.text == "if" && ["else", "} else"].contains(keywordPrefix)
+        var valid = keywordPrefix.isEmpty || chain
+        var previousLine = keywordLine
+        var conditionIndent: String?
+        for condition in conditions {
+            guard let first = condition.firstToken(viewMode: .sourceAccurate) else {
+                continue
+            }
+
+            let startLine = file.line(node: first)
+            let indent = prefix(token: first)
+            valid = valid && startLine > previousLine &&
+                indent.allSatisfy { $0 == " " || $0 == "\t" } &&
+                indent.hasPrefix(baseIndent) && indent.count > baseIndent.count
+            if let conditionIndent {
+                valid = valid && indent == conditionIndent
+            } else {
+                conditionIndent = indent
+            }
+            if let comma = condition.trailingComma {
+                valid = valid && file.line(node: comma) == file.endLine(node: condition.condition)
+            }
+            previousLine = file.endLine(node: condition)
+        }
+        let opening = elseKeyword ?? body.leftBrace
+        valid = valid && file.line(node: opening) > previousLine &&
+            prefix(token: opening) == baseIndent &&
+            file.line(node: opening) == file.line(node: body.leftBrace)
+        if let next = body.leftBrace.nextToken(viewMode: .sourceAccurate) {
+            valid = valid && file.line(node: next) > file.line(node: body.leftBrace)
+        }
+        if !valid {
+            report(
+                line: keywordLine,
+                rule: "condition-layout",
+                message: "Put the keyword, each indented condition, and the aligned body opening on separate lines.",
+            )
+        }
+    }
+
+    override func visit(_ node: GuardStmtSyntax) -> SyntaxVisitorContinueKind {
+        checkConditions(
+            keyword: node.guardKeyword,
+            conditions: node.conditions,
+            body: node.body,
+            elseKeyword: node.elseKeyword,
+        )
+        return .visitChildren
+    }
+
+    override func visit(_ node: IfExprSyntax) -> SyntaxVisitorContinueKind {
+        checkConditions(keyword: node.ifKeyword, conditions: node.conditions, body: node.body)
+        return .visitChildren
+    }
+
+    override func visit(_ node: WhileStmtSyntax) -> SyntaxVisitorContinueKind {
+        checkConditions(keyword: node.whileKeyword, conditions: node.conditions, body: node.body)
         return .visitChildren
     }
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Check guard, if and while condition layout
+
+`v1.20.0` · 2026-12-02 · Feature
+
+- Check multi-condition headers with SwiftSyntax: keyword, indented conditions and aligned body opening each have their own lines, with one source-located diagnostic per header.
+- Preserve single-condition statements and distinguish nested pattern, tuple, generic, call, string and closure commas; support shared reasoned suppressions in app and test sources.
+
 ## Recognize stored properties after attributed types
 
 `v1.19.3` · 2026-12-02 · Fix

@@ -1,4 +1,5 @@
-// From the engineering-standards skill: https://github.com/TheClooneyCollection/skills/tree/main/skills/engineering-standards/tooling
+// From the engineering-standards skill:
+// https://github.com/TheClooneyCollection/skills/tree/main/skills/engineering-standards/tooling
 // Change it there first, then copy it into projects.
 
 import Foundation
@@ -327,4 +328,116 @@ func invalidOrUnmatchedRangesAreReported(directive: String) {
     #expect(external(source: source, rule: "single-use-internal").isEmpty)
     #expect(external(source: "struct Entry {}", lines: [1], rule: "single-use-internal")
         .first?.severity == .error)
+}
+
+@Test func multiConditionLayoutAcceptsSeparateLevelsAndNestedCommas() {
+    let lists = [
+        "let a,\n    let b",
+        "case let .loaded(a, b) = state,\n    ready",
+        "let pair = (a, b),\n    pair.0 > 0",
+        "let value = Dictionary<String, Int>(),\n    ready",
+        "call(a: 1, b: 2),\n    ready",
+        "text == \",{}\",\n    ready",
+        "items.contains(where: { a, b in a == b }),\n    ready",
+        "(items.contains { value in\n        value.isReady\n    }),\n    ready",
+        "let a, // first input\n    let b // second input",
+        "#available(iOS 17, macOS 14, *),\n    ready",
+    ]
+    for list in lists {
+        for keyword in ["guard", "if", "while"] {
+            let opening = keyword == "guard" ? "else {" : "{"
+            let source = "\(keyword) // reason\n    \(list)\n\(opening) // body\n    return\n}"
+            #expect(check(source: source, rule: "condition-layout").isEmpty, "\(source)")
+            // Ensure each fixture really parses as multiple conditions, not a
+            // single condition followed by an accidentally parsed body.
+            let compact = "\(keyword) \(list)\n\(opening)\n    return\n}"
+            #expect(
+                check(source: compact, rule: "condition-layout").map(\.line) == [1],
+                "\(compact)",
+            )
+        }
+    }
+    let chain = "if ready {\n    act()\n} else if\n    let a,\n    let b\n{\n    act()\n}"
+    #expect(check(source: chain, rule: "condition-layout").isEmpty)
+}
+
+@Test func singleConditionsAndTheirNestedCommasAreUnchanged() {
+    for condition in [
+        "ready",
+        "let a",
+        "case let .loaded(a, b) = state",
+        "(a, b) == pair",
+        "let x = Dictionary<String, Int>()",
+        "call(a: 1, b: 2)",
+        "items.contains(where: { a, b in a == b })",
+        "text == \",{}\"",
+        "#available(iOS 17, macOS 14, *)",
+    ] {
+        for keyword in ["guard", "if", "while"] {
+            let opening = keyword == "guard" ? "else {" : "{"
+            #expect(check(
+                source: "\(keyword) \(condition) \(opening) return }",
+                rule: "condition-layout",
+            ).isEmpty)
+        }
+    }
+    #expect(check(
+        source: "// if a, b {}\nlet text = \"while a, b {}\"",
+        rule: "condition-layout",
+    ).isEmpty)
+}
+
+@Test func multiConditionLayoutReportsOneFindingAtKeyword() {
+    for source in [
+        "guard let a, let b else { return }",
+        "if let a, let b { act() }",
+        "while a, b { act() }",
+        "guard let a,\n    let b\nelse {\n    return\n}",
+        "guard\n    let a, let b\nelse {\n    return\n}",
+        "guard\nlet a,\nlet b\nelse {\n    return\n}",
+        "guard\n    let a,\n      let b\nelse {\n    return\n}",
+        "guard\n    let a,\n    let b else {\n    return\n}",
+        "guard\n    let a,\n    let b\n    else {\n        return\n    }",
+        "guard\n    let a,\n    let b\nelse\n{\n    return\n}",
+        "if\n    a,\n    b\n{ act() }",
+        "if\n    a\n    , b\n{\n    act()\n}",
+    ] {
+        let findings = check(source: "// heading\n" + source, rule: "condition-layout")
+        #expect(findings.map(\.line) == [2], "\(source)")
+        #expect(findings.first?.formatted
+            .hasPrefix("Example.swift:2: warning: condition-layout") == true)
+    }
+    let chain = "if ready {\n    act()\n} else if a, b {\n    act()\n}"
+    #expect(check(source: chain, rule: "condition-layout").map(\.line) == [3])
+}
+
+@Test func conditionLayoutUsesSharedSuppressionsAndChecksTestPaths() {
+    let bad = "guard let a, let b else { return }"
+    let directive = "// stylelint:disable:next condition-layout - Preserve a generated condition list.\n"
+    #expect(lint(sources: ["Example.swift": directive + bad]).isEmpty)
+    #expect(lint(sources: ["Example.swift": bad +
+            " // stylelint:disable:this condition-layout - Generated list."]).isEmpty)
+    #expect(lint(sources: ["Example.swift": "// stylelint:disable:next condition-layout\n" + bad])
+        .contains { $0.rule == "disable-without-reason" })
+    #expect(lint(sources: ["Example.swift": directive + "if ready { act() }"])
+        .contains { $0.rule == "unused-suppression" })
+    for path in ["Sources/A.swift", "AppTests/A.swift", "AppSpecs/A.swift"] {
+        let findings = lint(sources: [path: bad], options: Options(testSuffix: "Specs"))
+            .filter { $0.rule == "condition-layout" }
+        #expect(findings.count == 1)
+        #expect(findings.first?.path == path)
+    }
+}
+
+@Test func conditionLayoutPreservesIndentationAndReportsNestedConditions() {
+    let valid = "func run() {\n    guard\n        let a, // input\n        ready(a: a, b: 2)\n    else {\n        return\n    }\n}"
+    #expect(check(source: valid, rule: "condition-layout").isEmpty)
+    #expect(check(
+        source: valid.replacingOccurrences(of: "    ", with: "\t"),
+        rule: "condition-layout",
+    ).isEmpty)
+    let nested = "if\n    items.contains(where: { item in\n        if item.a, item.b { return true }\n        return false\n    }),\n    ready\n{\n    act()\n}"
+    #expect(check(source: nested, rule: "condition-layout").map(\.line) == [3])
+    let range = "// stylelint:disable condition-layout - Generated block.\nguard a, b else { return }\nif a, b { act() }\n// stylelint:enable condition-layout"
+    #expect(lint(sources: ["Example.swift": range]).isEmpty)
 }

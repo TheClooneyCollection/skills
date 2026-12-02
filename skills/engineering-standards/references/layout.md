@@ -2,9 +2,9 @@
 
 Make nested structure visible while keeping complete short expressions compact.
 
-17. **Show each level.** Keep a complete short call, declaration or condition list on one line when it fits. Once it spans lines, show each item and nesting level separately. Swift forms:
+17. **Show each level.** Keep a complete short call, declaration or single condition on one line when it fits. Once it spans lines, show each item and nesting level separately. Swift forms:
 
-    **Conditions.** Put `guard`, `if` or `while` on its own line, each comma-separated condition on its own indented line, and `else {` or `{` on its own line aligned with the keyword. Conditional bodies span lines even when the condition list is short. Commas inside patterns or calls do not separate conditions.
+    **Conditions.** For two or more conditions, put `guard`, `if` or `while` on its own line, each comma-separated condition on its own indented line, and `else {` or `{` on its own line aligned with the keyword. Conditional bodies span lines even when the condition list is short. Single-condition statements are unchanged by `condition-layout`. Commas inside patterns, tuples, generics, calls, strings or closures do not separate conditions. Keep `} else if` together, with its conditions below; trailing comments may stay on their lines. Nested condition expressions keep their own layout.
 
     ```swift
     guard
