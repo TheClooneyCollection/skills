@@ -43,7 +43,7 @@ These entries run both tools even if the first fails. SwiftLint discovers the ro
 | Entry | Runs |
 | --- | --- |
 | `scripts/style-check.sh` | `style_format.py --check`, `style_lint.py --json`, then `style-lint-syntax` with the available index store. |
-| `scripts/style-fix.sh` | `style_format.py`, SwiftFormat to normalize whitespace, then the same checks and report as `style-check.sh`. |
+| `scripts/style-fix.sh` | `style_format.py`, `style-lint-syntax --fix`, SwiftFormat to normalize whitespace, then the same checks and report as `style-check.sh`. |
 
 `style_lint.py` emits raw findings as JSON. `style-lint-syntax` (the Swift package in `scripts/StyleLint`) adds the syntax rules (`stage-gaps`, `default-in-switch`, `shared-type-placement`, `condition-layout`, `multiline-statement-spacing`, `statement-order`, `step-paragraph-spacing`) and `single-use-internal` from the index store, applies suppressions for every rule, and prints `path:line: warning: rule message`.
 
@@ -89,3 +89,5 @@ This folder is the source. Change it here first, then copy it into projects, so 
 Trailing closure bodies use separate lines (`trailing-closure-layout`); see [layout](../references/layout.md).
 
 Wrapped chains use one member per line and expanded final arguments; `multiline_function_chains` is enabled, while property members and forcing final arguments to wrap remain review checks.
+
+The syntax formatter (`style-lint-syntax --fix`, or `--check-format` without writes) inserts missing `step-paragraph-spacing` gaps. It shares lint recognition and suppressions, preserves attached comments and literal contents, and leaves same-line statements or malformed input for review.

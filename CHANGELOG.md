@@ -1,5 +1,11 @@
 # Changelog
 
+## Fix setup paragraph spacing
+
+`v1.26.0` · 2026-12-02 · Feature
+
+- Add a suppression-aware syntax formatter for declaration and super-call gaps, with round-trip and idempotence coverage.
+
 ## Expand trailing closure bodies
 
 `v1.25.0` · 2026-12-02 · Feature

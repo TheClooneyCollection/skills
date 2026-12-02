@@ -114,7 +114,7 @@ struct Source {
         }
 
         return ((first + 1)..<second)
-            .contains { lines[$0 - 1].trimmingCharacters(in: .whitespaces).isEmpty }
+            .contains { lines[$0 - 1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 }
 
@@ -149,6 +149,7 @@ private final class StatementLineElisions: SyntaxVisitor {
 final class RuleVisitor: SyntaxVisitor {
     let file: Source
     var findings: [Finding] = []
+    var fixes: [ProposedFix] = []
     var types: [TypeDeclaration] = []
     init(file: Source) { self.file = file; super.init(viewMode: .sourceAccurate) }
 
@@ -445,6 +446,13 @@ final class RuleVisitor: SyntaxVisitor {
 
             let end = statementEnd(first)
             if !file.blankBetween(first: end, second: attachedStart(next, after: end)) {
+                if let edit = gapEdit(after: end, before: attachedStart(next, after: end)) {
+                    fixes.append(ProposedFix(
+                        line: file.line(node: first),
+                        rule: "step-paragraph-spacing",
+                        edits: [edit],
+                    ))
+                }
                 report(
                     line: file.line(node: first),
                     rule: "step-paragraph-spacing",
