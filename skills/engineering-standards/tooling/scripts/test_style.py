@@ -443,6 +443,41 @@ struct Other {
                 with self.subTest(sample=sample, rule=rule):
                     self.assertFalse(self.findings(sample, rule))
 
+    def test_test_paths_allow_defaults_but_keep_parameter_order(self):
+        source = 'func fixture(longer: Int = 0, x: Int = 1, action: () -> Void = { fatalError("not implemented") }) {}'
+        for path, suffix, allowed in (
+            ('Sources/Example.swift', 'Tests', False),
+            ('AppTests/Fixtures/Example.swift', 'Tests', True),
+            ('AppUITests/Example.swift', 'Tests', True),
+            ('TestsSupport/Example.swift', 'Tests', False),
+            ('Tests.swift', 'Tests', False),
+            ('AppSpecs/Example.swift', 'Specs', True),
+            ('AppTests/Example.swift', 'Specs', False),
+        ):
+            with self.subTest(path=path, suffix=suffix):
+                findings = lint_sources({path: source}, test_suffix=suffix)
+                self.assertEqual(0 if allowed else 3, sum(f.rule == 'no-default-params' for f in findings))
+                self.assertTrue(any(f.rule == 'param-order' for f in findings))
+
+    def test_implicit_nil_class_properties_follow_init_assigned_fields(self):
+        source = 'class S {\n    let dependency: Dependency\n    var action: (() -> Void)?\n    init(dependency: Dependency) { self.dependency = dependency }\n}\n'
+        self.assertFalse(self.findings(source, 'property-order'))
+        source = source.replace('    let dependency: Dependency\n    var action: (() -> Void)?',
+                                '    var action: (() -> Void)?\n    let dependency: Dependency')
+        self.assertTrue(self.findings(source, 'property-order'))
+
+    def test_bare_init_assignments_count_but_other_types_and_methods_do_not(self):
+        source = 'class S {\n    let dependency: Dependency\n    var action: (() -> Void)?\n    init(input: Dependency) { dependency = input }\n    func configure() { self.action = {} }\n    class Nested {\n        init() { self.action = {} }\n    }\n}\n'
+        self.assertFalse(self.findings(source, 'property-order'))
+        source = 'class S {\n    var action: (() -> Void)?\n    let dependency: Dependency\n    init(input: Dependency) { dependency = input }\n}\n'
+        self.assertTrue(self.findings(source, 'property-order'))
+
+    def test_struct_uninitialized_fields_keep_memberwise_injection_order(self):
+        source = 'struct S {\n    var action: (() -> Void)?\n    let dependency: Dependency\n}\n'
+        self.assertFalse(self.findings(source, 'property-order'))
+        source = 'struct S {\n    let dependency: Dependency\n    var action: (() -> Void)?\n}\n'
+        self.assertTrue(self.findings(source, 'property-order'))
+
     def test_comments_strings_and_locals_do_not_create_findings(self):
         source = '// func work(long: Int = 0, a: Int) {}\nlet text = "func work(long: Int = 0, a: Int) {}"\nfunc work() { let longer = 0; let a = 1 }'
         for rule in ('property-order', 'param-order', 'no-default-params'):

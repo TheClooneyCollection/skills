@@ -1,5 +1,12 @@
 # Changelog
 
+## Allow fixture defaults and identify class injection correctly
+
+`v1.19.2` · 2026-12-02 · Fix
+
+- Allow default parameters in test directories using the configured test suffix, while keeping app-source parameters explicit and applying ordering rules everywhere.
+- Classify class fields by initializer assignments so implicit-nil optional state follows injected fields; retain memberwise injection for uninitialized struct fields.
+
 ## Respect initializer calls and framework parameter order
 
 `v1.19.1` · 2026-12-02 · Fix

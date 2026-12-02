@@ -222,8 +222,9 @@ def property_layout(source, code):
                 continue
             injected.update(re.findall(r'\bself\.(\w+)\s*=', code[opening:closing]))
             injected.update(re.findall(r'(?m)^\s*(\w+)\s*=(?!=)', code[opening+1:closing]))
-        # Required stored fields also cover synthesized/memberwise initializers.
-        injected.update(name for group in own for _, name, line in group if '=' not in line)
+        # Structs synthesize memberwise inputs; class optionals can be implicit nil.
+        if typ[1] == 'struct':
+            injected.update(name for group in own for _, name, line in group if '=' not in line)
         yield start, end, own, injected
 
 
@@ -437,6 +438,8 @@ def lint_sources(sources, test_suffix="Tests"):
         code = codes[path]
         lines = code.splitlines()
         for pos, rule, message in parameter_findings(code, source):
+            if rule == 'no-default-params' and path not in production:
+                continue
             emit(path, code, pos, rule, message)
         for pos, message in member_order(code):
             emit(path, code, pos, 'member-order', message)
