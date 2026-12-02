@@ -81,7 +81,7 @@ def pairs(code, left='{', right='}'):
 
 
 TYPE = re.compile(r'\b(struct|enum|class|actor|extension)\s+(\w+)[^{\n]*\{')
-FUNCTION = re.compile(r'\b(func\s+(\w+)|init[?!]?)\s*\(')
+FUNCTION = re.compile(r'\b(func\s+(\w+|[=<>!+*/%-]+)|init[?!]?)(?:<[^{}\n]+>)?\s*\(')
 PROPERTY = re.compile(r'^\s*(?:(?:private(?:\(set\))?|fileprivate|internal|public|static|nonisolated|final)\s+)*(?:let|var)\s+(\w+)\s*[:=]')
 
 
@@ -99,6 +99,173 @@ def declarations(code):
             continue
         if body in braces:
             yield match, close, body, braces[body]
+
+
+def name_key(name):
+    return len(name), name
+
+
+NATURAL_PAIRS = (('start', 'end'), ('lhs', 'rhs'), ('min', 'max'), ('from', 'to'))
+
+
+def ordered_names(names):
+    """Keep natural pairs adjacent and rank each pair by its first name."""
+    remaining = set(names)
+    units = []
+    for first, last in NATURAL_PAIRS:
+        if {first, last} <= remaining:
+            units.append([first, last])
+            remaining -= {first, last}
+    units.extend([name] for name in remaining)
+    return [name for unit in sorted(units, key=lambda unit: name_key(unit[0])) for name in unit]
+
+
+def parameter_parts(code, opening, close):
+    """Split at signature depth, preserving positions for per-parameter findings."""
+    stack = []
+    start = opening + 1
+    in_default = False
+    for i in range(start, close):
+        char = code[i]
+        if char == '=' and not stack:
+            in_default = True
+        if char in '([{':
+            stack.append(char)
+        elif char == '<' and (not in_default or re.match(r'<[\w\s.,:?\[\]<>]+>\s*[.(]', code[i:])):
+            stack.append(char)
+        elif char in ')]}>' and not (char == '>' and code[i-1] == '-'):
+            if stack and stack[-1] == {')': '(', ']': '[', '}': '{', '>': '<'}[char]:
+                stack.pop()
+        elif char == ',' and not stack:
+            yield start, code[start:i]
+            start = i + 1
+            in_default = False
+    if code[start:close].strip():
+        yield start, code[start:close]
+
+
+def parameters(code, match, close):
+    result = []
+    for pos, part in parameter_parts(code, match.end()-1, close):
+        head = re.match(r'\s*((?:`?\w+`?\s+)*`?\w+`?)\s*:', part)
+        if not head:
+            continue
+        words = head[1].split()
+        name = words[-1].strip('`')
+        label = words[-2].strip('`') if len(words) > 1 else name
+        tail = part[head.end():]
+        result.append((name, label, tail, pos + head.start(1)))
+    return result
+
+
+def fixed_signature(code, match, params):
+    prefix = code[code.rfind('\n', 0, match.start())+1:match.start()]
+    name = match[2] or 'init'
+    if 'override' in prefix or name in FRAMEWORK or name == '==':
+        return True
+    # Match same-file protocol requirements only in a conforming type/extension.
+    braces = pairs(code)
+    labels = [p[1] for p in params]
+    for protocol in re.finditer(r'\bprotocol\s+(\w+)[^{]*\{', code):
+        end = braces.get(protocol.end()-1)
+        if end is None or protocol.end() <= match.start() < end:
+            continue
+        conforms = any(t.end() <= match.start() < braces.get(t.end()-1, 0)
+                       and re.search(r':[^{}]*\b'+re.escape(protocol[1])+r'\b', t[0])
+                       for t in TYPE.finditer(code))
+        if not conforms:
+            continue
+        parens = pairs(code, '(', ')')
+        for requirement in FUNCTION.finditer(code, protocol.end(), end):
+            close = parens.get(requirement.end()-1)
+            if close is not None and (requirement[2] or 'init') == name:
+                if [p[1] for p in parameters(code, requirement, close)] == labels:
+                    return True
+    if len(params) == 1:
+        _, label, typ, _ = params[0]
+        if name == 'init' and label == 'from' and re.search(r'\bDecoder\b', typ):
+            return True
+        if name == 'encode' and label == 'to' and re.search(r'\bEncoder\b', typ):
+            return True
+    return False
+
+
+def property_layout(source, code):
+    """Return direct property groups and injected names for each type scope."""
+    braces = pairs(code)
+    offsets = [0]
+    for line in code.splitlines(True):
+        offsets.append(offsets[-1] + len(line))
+    groups = list(property_groups(source))
+    for typ in TYPE.finditer(code):
+        start = typ.end()-1
+        end = braces.get(start)
+        if end is None:
+            continue
+        def direct(pos):
+            owners = [a for a, b in braces.items() if a < pos < b]
+            return owners and max(owners) == start
+        own = [g for g in groups if direct(offsets[g[0][0]])]
+        injected = set()
+        for decl, _, opening, closing in declarations(code):
+            if decl[2] or not direct(decl.start()):
+                continue
+            injected.update(re.findall(r'\bself\.(\w+)\s*=', code[opening:closing]))
+            injected.update(re.findall(r'(?m)^\s*(\w+)\s*=(?!=)', code[opening+1:closing]))
+        # Required stored fields also cover synthesized/memberwise initializers.
+        injected.update(name for group in own for _, name, line in group if '=' not in line)
+        yield start, end, own, injected
+
+
+def closure_parameter(tail):
+    typ = tail.split('=', 1)[0].strip()
+    typ = re.sub(r'@\w+(?:\([^)]*\))?\s*', '', typ)
+    # Unwrap optional/parenthesized function types, not tuples or containers.
+    while typ.startswith('(') and pairs(typ, '(', ')').get(0) == len(typ.rstrip('?!'))-1:
+        typ = typ.rstrip('?!')[1:-1].strip()
+    stack = []
+    for i, char in enumerate(typ):
+        if typ.startswith('->', i) and not stack:
+            return True
+        if char in '([<':
+            stack.append(char)
+        elif char in ')]>' and not (char == '>' and typ[i-1] == '-'):
+            if stack and stack[-1] == {')': '(', ']': '[', '>': '<'}[char]:
+                stack.pop()
+    return False
+
+
+def parameter_findings(code, source):
+    parens = pairs(code, '(', ')')
+    for match in FUNCTION.finditer(code):
+        close = parens.get(match.end()-1)
+        if close is None:
+            continue
+        params = parameters(code, match, close)
+        for name, _, tail, pos in params:
+            # A default expression starts with a single equals, never an arrow.
+            if re.search(r'(?<![=<>!])=(?!=)', tail):
+                yield pos, 'no-default-params', f'Pass {name} explicitly; remove its default value.'
+        if fixed_signature(code, match, params):
+            continue
+        sortable_params = params[:]
+        closures = [p for p in params if closure_parameter(p[2])]
+        if len(closures) == 1 and params[-1] == closures[0]:
+            sortable_params.pop()
+        names = [p[0] for p in sortable_params]
+        expected = ordered_names(names)
+        if match[2] is None:
+            layouts = [(a, b, groups) for a, b, groups, _ in property_layout(source, code)
+                       if a < match.start() < b]
+            if layouts:
+                _, _, groups = max(layouts)
+                units = [ordered_names([n for _, n, _ in group if n in names]) for group in groups]
+                units = sorted((u for u in units if u), key=lambda u: name_key(u[0]))
+                fields = [n for unit in units for n in unit]
+                if set(names) <= set(fields):
+                    expected = fields
+        if names != expected:
+            yield match.start(), 'param-order', 'Order parameters by internal name length, then alphabetically; keep natural pairs together.'
 
 
 def property_groups(source):
@@ -124,7 +291,7 @@ def property_groups(source):
             # Stored declarations only; multiline types/values are excluded.
             safe = not line.rstrip().endswith(('=', ',', '(', '[', ':', '->')) and line.count('(') == line.count(')') and line.count('[') == line.count(']')
         if not safe:
-            if len(group) > 1:
+            if group:
                 yield group
             group = []
         else:
@@ -237,7 +404,7 @@ def member_order(code):
 
 
 RULES = {
-    'stacked-closings', 'property-order', 'init-order',
+    'stacked-closings', 'property-order', 'init-order', 'param-order', 'no-default-params',
     'unlabeled', 'bool-param', 'subview-suffix',
     'one-line-type-body',
     'layout-constants', 'split-condition', 'member-order',
@@ -254,6 +421,8 @@ def lint_sources(sources, test_suffix="Tests"):
     for path, source in sources.items():
         code = codes[path]
         lines = code.splitlines()
+        for pos, rule, message in parameter_findings(code, source):
+            emit(path, code, pos, rule, message)
         for pos, message in member_order(code):
             emit(path, code, pos, 'member-order', message)
         for match, close, start, end in declarations(code):
@@ -268,18 +437,24 @@ def lint_sources(sources, test_suffix="Tests"):
                     call = re.compile(r'\b'+re.escape(name)+r'\s*\([^{}]*?\b'+label+r'\s*:\s*(true|false)\b')
                     if any(call.search(c) for c in production.values()):
                         emit(path, code, match.start(), 'bool-param', f'Review action-selecting Boolean {label}.')
-        for group in property_groups(source):
-            # Directive text must not change literal checks.
-            clean_group = []
-            for index, name, text in group:
-                comments = []
-                mask(text, comments)
-                if comments and comments[0][1].strip().startswith('stylelint:'):
-                    text = text[:-(len(comments[0][1])+2)].rstrip()
-                clean_group.append((index, name, text))
-            group = clean_group
-            if sortable(group) and group != sorted(group, key=lambda p:(len(p[1]),p[1])):
-                findings.append(Finding(path, group[0][0]+1, 'property-order', 'Order this group by name length, then name.'))
+        for _, _, groups, injected in property_layout(source, code):
+            previous = None
+            saw_local = False
+            for group in groups:
+                names = [n for _, n, _ in group]
+                expected = (ordered_names([n for n in names if n in injected])
+                            + ordered_names([n for n in names if n not in injected]))
+                if names != expected:
+                    findings.append(Finding(path, group[0][0]+1, 'property-order', 'Order this group by name length, then alphabetically; injected properties first and natural pairs together.'))
+                for index, name, _ in group:
+                    if name in injected and saw_local:
+                        findings.append(Finding(path, index+1, 'property-order', 'Place injected properties before properties not set by init.'))
+                    saw_local |= name not in injected
+                phase = 0 if names[0] in injected else 1
+                key = (phase, name_key(expected[0]))
+                if previous is not None and key < previous:
+                    findings.append(Finding(path, group[0][0]+1, 'property-order', 'Order responsibility groups by their first name, injected groups first.'))
+                previous = key
         for pattern, rule, message in [
             (r'^\s*\}\)', 'stacked-closings', 'Give the closure and call separate closing lines.'),
             (r'\b(?:struct|enum|class|actor)\s+\w+[^\n{}]*\{[^\n{}]+\}', 'one-line-type-body', 'Expand the type body.'),
@@ -300,17 +475,16 @@ def lint_sources(sources, test_suffix="Tests"):
             if end is None:
                 continue
             name = typ[2]
-            body = code[start+1:end]
             # Direct stored fields only: ignore local variables and nested types.
-            fields = []
-            for prop in re.finditer(r'^.*\b(?:let|var)\s+(\w+)\s*[:=]', body, re.M):
-                prior = body[:prop.start()]
-                if prior.count('{') == prior.count('}') and 'static ' not in prop[0]:
-                    fields.append(prop[1])
+            fields = next(([n for group in groups for _, n, _ in group]
+                           for a, _, groups, _ in property_layout(source, code) if a == start), [])
             for decl, close, opening, closing in declarations(code):
-                if not (start < decl.start() < end) or decl[2]:
+                owners = [a for a, b in braces.items() if a < decl.start() < b]
+                if not owners or max(owners) != start or decl[2]:
                     continue
-                params = re.findall(r'(\w+)\s*:', code[decl.end():close])
+                if fixed_signature(code, decl, parameters(code, decl, close)):
+                    continue
+                params = [p[0] for p in parameters(code, decl, close)]
                 # Same-file direct constructor calls; argument expressions containing
                 # nested calls/closures are intentionally left to Swift/the reviewer.
                 labels = [n for n in params if n in fields]

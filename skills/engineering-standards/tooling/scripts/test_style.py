@@ -67,7 +67,7 @@ default:
                 reversed_source = f'struct Example {{\n    {second}\n    {first}\n}}\n'
                 self.assertNotIn('property-order', rules(ordered))
                 findings = [f for f in lint_sources({'Example.swift': reversed_source}) if f.rule == 'property-order']
-                self.assertEqual([(2, 'Order this group by name length, then name.')], [(f.line, f.message) for f in findings])
+                self.assertEqual([(2, 'Order this group by name length, then alphabetically; injected properties first and natural pairs together.')], [(f.line, f.message) for f in findings])
                 self.assertEqual(ordered, format_source(ordered))
                 self.assertEqual(reversed_source, format_source(reversed_source))
 
@@ -233,7 +233,7 @@ extension Screen: UITableViewDelegate {
 
     def test_only_directive_trailing_comments_are_removed_for_property_order(self):
         source='struct Example {\n    let longer = 12 COMMENT\n    let a = 1\n}\n'
-        self.assertNotIn('property-order',rules(source.replace('COMMENT','// Evaluation reason.')))
+        self.assertIn('property-order',rules(source.replace('COMMENT','// Evaluation reason.')))
         annotated=source.replace('COMMENT','// stylelint:disable:this property-order - Group reason.')
         self.assertIn('property-order',rules(annotated))
         self.assertNotIn('unused-suppression',rules(annotated))
@@ -277,6 +277,123 @@ extension Screen: UITableViewDelegate {
             self.assertEqual(formatted, format_source(formatted))
 
 
+class NameOrderFlows(unittest.TestCase):
+    def findings(self, source, rule):
+        return [f for f in lint_sources({'Example.swift': source}) if f.rule == rule]
+
+    def test_all_owned_function_kinds_use_internal_names_and_ties(self):
+        for prefix in ('func', 'static func', 'class func'):
+            for signature in ('work(long: Int, x: VeryLongType)',
+                              'work(z: Int, a: Int)',
+                              'work<T>(in records: [T], id: Int)'):
+                with self.subTest(prefix=prefix, signature=signature):
+                    self.assertEqual([1], [f.line for f in self.findings(prefix+' '+signature+' {}', 'param-order')])
+            self.assertFalse(self.findings(prefix+' work(id: VeryLongType, in records: [Int]) {}', 'param-order'))
+
+    def test_natural_pairs_and_one_trailing_closure(self):
+        for params in ('start: Int, end: Int', 'lhs: Int, rhs: Int',
+                       'min: Int, max: Int', 'from: Int, to: Int',
+                       'longer: Int, go: () -> Void'):
+            self.assertFalse(self.findings('func work('+params+') {}', 'param-order'))
+        for params in ('end: Int, start: Int', 'rhs: Int, lhs: Int',
+                       'max: Int, min: Int', 'to: Int, from: Int',
+                       'longer: () -> Void, go: () -> Void',
+                       'longer: Int, go: () -> Void, id: Int'):
+            self.assertTrue(self.findings('func work('+params+') {}', 'param-order'))
+
+    def test_nested_types_defaults_and_default_diagnostics_are_per_parameter(self):
+        source = """func work(
+    id: Dictionary<String, (Int, Int)> = [:],
+    value: (Int, Int) = (1, 2),
+    action: (Int, String) -> Void = { _, _ in }
+) {}
+"""
+        self.assertFalse(self.findings(source, 'param-order'))
+        findings = self.findings(source, 'no-default-params')
+        self.assertEqual([2, 3, 4], [f.line for f in findings])
+        self.assertTrue(all(str(f).startswith('Example.swift:') for f in findings))
+        source = 'init(name: String = "a,b", value: Int = make(a: 1, b: 2)) {}'
+        self.assertEqual(2, len(self.findings(source, 'no-default-params')))
+
+    def test_generic_closure_types_and_comparison_defaults_keep_parameter_boundaries(self):
+        source = 'func work(longer: Dictionary<String, (Int) -> Void>, x: Int) {}'
+        self.assertTrue(self.findings(source, 'param-order'))
+        source = 'func work(longer: Int, x: Dictionary<String, (Int) -> Void>) {}'
+        self.assertTrue(self.findings(source, 'param-order'))
+        source = 'func work(longer: Int, x: (() -> Void)?) {}'
+        self.assertFalse(self.findings(source, 'param-order'))
+        source = 'func work(a: Bool = (1 < 2), b: Int = 0) {}'
+        self.assertEqual(2, len(self.findings(source, 'no-default-params')))
+
+    def test_framework_fixed_signatures_and_defaults(self):
+        for source in ('override func work(long: Int, a: Int) {}',
+                       'func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {}',
+                       'static func == (lhs: Self, rhs: Self) -> Bool { true }',
+                       'init(from decoder: Decoder) {}',
+                       'func encode(to encoder: Encoder) {}'):
+            self.assertFalse(self.findings(source, 'param-order'))
+        self.assertTrue(self.findings('override func work(long: Int = 0, a: Int) {}', 'no-default-params'))
+
+    def test_property_type_length_is_irrelevant_and_formatter_is_idempotent(self):
+        source = 'struct S {\n    let a: VeryLongType\n    let longer: Int\n}\n'
+        self.assertFalse(self.findings(source, 'property-order'))
+        source = 'struct S {\n    let longer = 1\n    let a = 1234567890\n}\n'
+        formatted = format_source(source)
+        self.assertLess(formatted.index('let a'), formatted.index('let longer'))
+        self.assertEqual(formatted, format_source(formatted))
+        self.assertFalse(self.findings(formatted, 'property-order'))
+        pair = 'struct S {\n    let start = 0\n    let end = 1\n}\n'
+        self.assertEqual(pair, format_source(pair))
+
+    def test_groups_and_non_injected_properties(self):
+        source = """struct S {
+    let now: Now
+    let calendar: Calendar
+
+    let remote: Remote
+
+    var a = 0
+
+    init(now: Now, calendar: Calendar, remote: Remote) {
+        self.now = now
+        self.calendar = calendar
+        self.remote = remote
+    }
+}
+"""
+        self.assertFalse(self.findings(source, 'property-order'))
+        self.assertFalse(self.findings(source, 'param-order'))
+        self.assertFalse(self.findings(source, 'init-order'))
+        wrong = source.replace('    var a = 0\n', '').replace('    let now: Now', '    var a = 0\n\n    let now: Now')
+        self.assertTrue(self.findings(wrong, 'property-order'))
+        wrong = 'struct S {\n    let longer: Int\n\n    let a: Int\n}\n'
+        self.assertEqual([4], [f.line for f in self.findings(wrong, 'property-order')])
+
+    def test_init_order_uses_canonical_group_order_even_when_fields_are_wrong(self):
+        source = 'struct S {\n    let longer: Int\n    let a: Int\n    init(longer: Int, a: Int) {}\n}\n'
+        self.assertTrue(self.findings(source, 'param-order'))
+        source = 'struct S {\n    let longer: Int\n    var a = 0\n    init(longer: Int) { self.longer = longer }\n}\n'
+        self.assertFalse(self.findings(source, 'property-order'))
+
+    def test_protocol_witness_follows_requirement_but_owned_method_is_checked(self):
+        source = """protocol External {
+    func deliver(longer: Int, x: Int)
+}
+struct S: External {
+    func deliver(longer: Int, x: Int) {}
+}
+struct Other {
+    func deliver(longer: Int, x: Int) {}
+}
+"""
+        self.assertEqual([2, 8], [f.line for f in self.findings(source, 'param-order')])
+
+    def test_comments_strings_and_locals_do_not_create_findings(self):
+        source = '// func work(long: Int = 0, a: Int) {}\nlet text = "func work(long: Int = 0, a: Int) {}"\nfunc work() { let longer = 0; let a = 1 }'
+        for rule in ('property-order', 'param-order', 'no-default-params'):
+            self.assertFalse(self.findings(source, rule))
+
+
 class RawCLIFlows(unittest.TestCase):
     def run_script(self, root, *args, script='style_lint.py'):
         executable = Path(__file__).with_name(script).resolve()
@@ -286,6 +403,7 @@ class RawCLIFlows(unittest.TestCase):
     def test_json_contract_reports_raw_findings_and_all_owned_rules(self):
         expected_rules = {
             'stacked-closings', 'property-order', 'init-order', 'unlabeled',
+            'param-order', 'no-default-params',
             'bool-param', 'subview-suffix', 'one-line-type-body',
             'layout-constants', 'split-condition', 'member-order',
         }

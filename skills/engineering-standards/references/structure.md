@@ -38,8 +38,8 @@ Separate responsibilities and make dependencies, concurrency and domain boundari
     typealias FetchOrders = @Sendable (FetchOrdersRequest) async throws(APIError) -> [Order]
 
     nonisolated struct FetchOrdersRequest: Sendable {
-        let account: Account
         let token: AccessToken
+        let account: Account
         let period: DateInterval
     }
     ```
@@ -52,9 +52,11 @@ Separate responsibilities and make dependencies, concurrency and domain boundari
 
     **Configure views at declaration.** Keep each view's fixed configuration beside its construction; lifecycle setup assembles the hierarchy, constraints and bindings before loading data. UIKit: configure each view in its property closure, rather than scattered `configureX` helpers. Keep wiring that needs the controller in `setUpViews()` and state-driven changes in rendering. After `super.viewDidLoad()`, call `setUpViews()`, `setUpConstraints()`, `bindViewModel()`, then the initial load action.
 
-    **Swift declaration order.** Within each property group, order by property name length, then alphabetically by property name for ties. Semantic group order and initialization dependencies or side effects take precedence; this sorting never applies to enum cases or executable statements. Initializer parameters and assignments follow property order, with no blank lines between parameters and one blank line between assignment groups. Group later setup by execution meaning. Call sites follow parameter order; parameter and property names may differ when their roles remain clear.
+    **Swift name order.** Order stored properties within each responsibility group and all function parameters (static, instance and free) by internal name length, short to long, then alphabetically. Match internal names to external labels where possible; `in records:` measures `records`. Order property groups by their first name so the type trends short to long; keep each responsibility together. Properties not set by init come after injected properties, sorted among themselves. Init parameters and assignments follow property order; call sites follow parameter order. Parameters have no defaults. Keep parameters and call-site arguments adjacent, with one blank line between property and assignment groups.
 
-    **Dependency lists.** A dependency list's typealiases, stored properties, initializer parameters and live wiring call site split into the same responsibility groups (remote API, credential storage, persisted data, clock and IDs), with the same group and item order in every list. Within each group, order items by the corresponding property name’s length, shortest first, then alphabetically by that name for ties; typealiases follow the same item order. Typealiases and properties put one blank line between groups; initializer parameters and call-site arguments keep no blank lines and show the groups by order alone.
+    Exceptions: keep paired concepts together in natural order (`start/end`, `lhs/rhs`, `min/max`, `from/to`); rank a pair by its first name. A single trailing closure stays last. Preserve framework-fixed signatures (overrides, protocol requirements, `==`, `init(from:)`, Codable). These ordering exceptions do not permit default parameter values. Enum cases and executable statements are not sorted; only init assignments follow property order.
+
+    **Dependency lists.** Typealiases, stored properties, initializer parameters and live wiring use the same responsibility groups and item order. Order groups and items by the corresponding internal dependency/property names, not declaration lines or typealias spellings. Typealiases and properties have one blank line between groups; parameters and call-site arguments show groups by order alone.
 
     ```swift
     let now: Now
