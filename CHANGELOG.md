@@ -1,5 +1,11 @@
 # Changelog
 
+## Expand trailing closure bodies
+
+`v1.25.0` · 2026-12-02 · Feature
+
+- Check nonempty trailing closures in app and test sources with shared reasoned suppressions.
+
 ## Separate multiline control-flow blocks
 
 `v1.24.0` · 2026-12-02 · Feature

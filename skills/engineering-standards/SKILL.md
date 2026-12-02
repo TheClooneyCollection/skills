@@ -26,3 +26,5 @@ Principle first, then the Swift form as one example; in another language, use it
 ## Done
 
 Each changed type has one job and a name that says it, every side effect enters through its initialiser, every new boundary has its own types and error, and each behaviour has a test that reads as the user's flow with only the world faked.
+
+Nonempty trailing closures use multiline bodies (`trailing-closure-layout`); see [layout](references/layout.md).

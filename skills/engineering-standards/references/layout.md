@@ -45,3 +45,5 @@ Make nested structure visible while keeping complete short expressions compact.
         ),
     )
     ```
+
+**Trailing closures.** Put every nonempty trailing closure body on separate lines, with its closing brace on its own line (`trailing-closure-layout`). This includes single-expression and additional trailing closures; empty closures and closures passed inside argument parentheses are exempt.

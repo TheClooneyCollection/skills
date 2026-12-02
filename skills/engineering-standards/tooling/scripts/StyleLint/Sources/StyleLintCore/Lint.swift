@@ -22,6 +22,7 @@ public func lint(
         "multiline-statement-spacing",
         "statement-order",
         "step-paragraph-spacing",
+        "trailing-closure-layout",
     ] {
         rules[rule] = .error
     }
@@ -185,6 +186,31 @@ final class RuleVisitor: SyntaxVisitor {
                 )
             }
         }
+    }
+
+    override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
+        let closures = [node.trailingClosure].compactMap(\.self) + node.additionalTrailingClosures
+            .map(\.closure)
+        for closure in closures {
+            guard
+                let first = closure.statements.first,
+                let last = closure.statements.last
+            else {
+                continue
+            }
+
+            if
+                file.line(node: first) == file.line(node: closure.leftBrace) ||
+                file.endLine(node: last) == file.line(node: closure.rightBrace)
+            {
+                report(
+                    line: file.line(node: closure.leftBrace),
+                    rule: "trailing-closure-layout",
+                    message: "Put the trailing closure body and closing brace on separate lines.",
+                )
+            }
+        }
+        return .visitChildren
     }
 
     override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind { checkBody(

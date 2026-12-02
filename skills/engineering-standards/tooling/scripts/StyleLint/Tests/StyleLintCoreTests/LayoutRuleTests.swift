@@ -99,3 +99,30 @@ private func layoutFindings(_ source: String, rule: String) -> [Finding] {
     let chain = "func work() {\nif ready {\n    act()\n} else {\n    recover()\n}\n}"
     #expect(layoutFindings(chain, rule: "multiline-statement-spacing").isEmpty)
 }
+
+@Test func trailingClosureBodiesUseSeparateLines() {
+    for source in [
+        "items.map { $0.name }",
+        "run { act() }",
+        "run {\nact() }",
+        "run { act()\n}",
+        "run {\nact()\n} completion: { finish() }",
+    ] {
+        #expect(layoutFindings(source, rule: "trailing-closure-layout").count == 1)
+    }
+    for source in [
+        "run {}",
+        "let transform = { $0.name }",
+        "run(body: { act() })",
+        "run { value in\nact(value)\n} completion: {\nfinish()\n}",
+    ] {
+        #expect(layoutFindings(source, rule: "trailing-closure-layout").isEmpty)
+    }
+    let source = "run { act() }"
+    #expect(lint(sources: ["ExampleTests/Example.swift": source])
+        .count(where: { $0.rule == "trailing-closure-layout" }) == 1)
+    let suppressed =
+        "// stylelint:disable:next trailing-closure-layout - Preserve generated callback layout.\n" +
+        source
+    #expect(layoutFindings(suppressed, rule: "trailing-closure-layout").isEmpty)
+}
