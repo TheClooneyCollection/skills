@@ -22,7 +22,11 @@ public func format(
     rules: Set<String>? = nil,
 ) -> String {
     var result = source
-    let selected = rules ?? ["step-paragraph-spacing", "multiline-statement-spacing"]
+    let selected = rules ?? [
+        "step-paragraph-spacing",
+        "multiline-statement-spacing",
+        "trailing-closure-layout",
+    ]
     while true {
         let file = Source(path: path, text: result)
         guard !file.tree.hasError else {
@@ -75,5 +79,55 @@ extension RuleVisitor {
             end: offset,
             text: file.text.contains("\r\n") ? "\r\n" : "\n",
         )
+    }
+}
+
+extension RuleVisitor {
+    func proposeClosureFix(_ closure: ClosureExprSyntax) {
+        guard
+            let first = closure.statements.first,
+            let last = closure.statements.last
+        else {
+            return
+        }
+
+        // Moving comment trivia can change attachment or a suppression target.
+        guard
+            !closure.tokens(viewMode: .sourceAccurate).contains(where: {
+                $0.leadingTrivia.contains(where: \.isComment) || $0.trailingTrivia
+                    .contains(where: \.isComment)
+            })
+        else {
+            return
+        }
+
+        let newline = file.text.contains("\r\n") ? "\r\n" : "\n"
+        let indent = String(file.lines[file.line(node: closure.leftBrace) - 1]
+            .prefix { $0 == " " || $0 == "\t" })
+        let unit = indent.contains("\t") ? "\t" : "    "
+        var edits: [TextEdit] = []
+        if file.line(node: first) == file.line(node: closure.leftBrace) {
+            let start = closure.signature?.endPositionBeforeTrailingTrivia ?? closure.leftBrace
+                .endPositionBeforeTrailingTrivia
+            edits.append(TextEdit(
+                start: start.utf8Offset,
+                end: first.positionAfterSkippingLeadingTrivia.utf8Offset,
+                text: newline + indent + unit,
+            ))
+        }
+        if file.endLine(node: last) == file.line(node: closure.rightBrace) {
+            edits.append(TextEdit(
+                start: last.endPositionBeforeTrailingTrivia.utf8Offset,
+                end: closure.rightBrace.positionAfterSkippingLeadingTrivia.utf8Offset,
+                text: newline + indent,
+            ))
+        }
+        if !edits.isEmpty {
+            fixes.append(ProposedFix(
+                line: file.line(node: closure.leftBrace),
+                rule: "trailing-closure-layout",
+                edits: edits,
+            ))
+        }
     }
 }

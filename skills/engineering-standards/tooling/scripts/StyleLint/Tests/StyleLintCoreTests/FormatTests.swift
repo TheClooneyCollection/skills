@@ -46,3 +46,30 @@ private let step = "step-paragraph-spacing"
         #expect(format(source: source, rules: [rule]) == source)
     }
 }
+
+@Test func closureFixRoundTripAndIdempotence() {
+    let rule = "trailing-closure-layout"
+    for source in [
+        "func work() {\n    run { act() }\n}",
+        "run { value in act(value) } completion: { finish() }",
+        "run { act()\n}",
+        "run {\n    act() }",
+        "run { print(\"{ untouched }\") }",
+    ] {
+        let result = format(source: source, rules: [rule])
+        #expect(result != source)
+        #expect(lint(sources: ["Example.swift": result]).filter { $0.rule == rule }.isEmpty)
+        #expect(format(source: result, rules: [rule]) == result)
+    }
+    #expect(format(source: "func work() {\n    run { act() }\n}", rules: [rule]) ==
+        "func work() {\n    run {\n        act()\n    }\n}")
+    for source in [
+        "run { /* Keep this comment attached. */ act() }",
+        "// stylelint:disable:next trailing-closure-layout - Preserve generated layout.\nrun { act() }",
+        "let body = { act() }",
+        "run(body: { act() })",
+        "run {}",
+    ] {
+        #expect(format(source: source, rules: [rule]) == source)
+    }
+}

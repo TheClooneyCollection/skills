@@ -1,5 +1,11 @@
 # Changelog
 
+## Fix trailing closure layout
+
+`v1.28.0` · 2026-12-02 · Feature
+
+- Expand eligible trailing closure bodies without changing strings or signatures; leave comment-bearing closures for review.
+
 ## Fix multiline statement spacing
 
 `v1.27.0` · 2026-12-02 · Feature

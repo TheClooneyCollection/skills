@@ -204,6 +204,7 @@ final class RuleVisitor: SyntaxVisitor {
                 file.line(node: first) == file.line(node: closure.leftBrace) ||
                 file.endLine(node: last) == file.line(node: closure.rightBrace)
             {
+                proposeClosureFix(closure)
                 report(
                     line: file.line(node: closure.leftBrace),
                     rule: "trailing-closure-layout",
