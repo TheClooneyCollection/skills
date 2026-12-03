@@ -1,5 +1,12 @@
 # Changelog
 
+## New skill: agents-usage
+
+`v1.31.0` · 2026-12-03 · Feature
+
+- `agents-usage` reports Claude Code and Codex token use from local transcripts, by project, day, model, agent or session, and measures the fixed context of a new session.
+- Reads `$CLAUDE_CONFIG_DIR` or `~/.claude` and `$CODEX_HOME` or `~/.codex`; add more Codex homes with `--codex-home` or `AGENTS_USAGE_CODEX_HOMES`.
+
 ## Compare every document version on one page
 
 `v1.30.2` · 2026-12-03 · Fix

@@ -7,6 +7,7 @@ Workflow skills for coding agents. They work in Claude Code, Codex and any agent
 | `afk` | Away mode: keep working, default and log decisions, brief the user on return. |
 | `agent-docs` | Write or edit documents agents read: skills, AGENTS.md, CLAUDE.md. |
 | `agent-pool` | Keep a pool of sub agents busy under one coordinator. |
+| `agents-usage` | Report where Claude Code and Codex tokens go, and a new session's fixed context. |
 | `avp-mvd-alvr-stutter-resolver` | Audit and fix Vision Pro MVD and ALVR stutter: AWDL channel hopping, router, wired path, subnets. |
 | `behavior-tests` | Tests as the user's flow, dependencies injected as plain functions. |
 | `catch-up` | Brief what changed since your last message: landed work, pending work and a decision when needed. |
@@ -21,7 +22,7 @@ Workflow skills for coding agents. They work in Claude Code, Codex and any agent
 | `tiny-slice` | Focused pairing, one tiny slice at a time. |
 | `wrap-up` | Before clearing a session, report what to save and what is unfinished. |
 
-`afk` and `agent-pool` are written for agents talking through [tmux-agents](https://github.com/TheClooneyCollection/tmux-agents), `logo` and `illustrate-post` generate images with Codex, and `release` publishes with the GitHub CLI (`gh`). `design-lab` uses Python 3 and headless Chrome, with optional Tailscale for phone review. `docs-preview` uses Python 3 and a browser, with optional Tailscale. The rest have no dependencies.
+`afk` and `agent-pool` are written for agents talking through [tmux-agents](https://github.com/TheClooneyCollection/tmux-agents), `logo` and `illustrate-post` generate images with Codex, and `release` publishes with the GitHub CLI (`gh`). `design-lab` uses Python 3 and headless Chrome, with optional Tailscale for phone review. `docs-preview` uses Python 3 and a browser, with optional Tailscale. `agents-usage` uses Python 3. The rest have no dependencies.
 
 ## Why
 
@@ -30,6 +31,7 @@ Each skill started as a problem I kept hitting in my own sessions. The second ti
 - `afk`: I used to step away and come back to an agent stalled on its first question. Now it keeps going, decides what it safely can, and briefs me on return.
 - `agent-docs`: Skill and AGENTS.md nowadays have a lot of what agents already knew. This trims those away to keep the lines that matter.
 - `agent-pool`: I had a pile of work that could run in parallel and wanted 5 to 10 agents on it at once, without them stepping on each other's toes. One coordinator hands out tasks from a queue and merges results, and each member owns its own files.
+- `agents-usage`: I wanted to know which agent or chain role used the most Claude tokens, why cache read was so high, and how much a new session cost before I typed anything. This answers from local transcripts and measures each cut before I make it.
 - `avp-mvd-alvr-stutter-resolver`: My Vision Pro stream stuttered for no obvious reason, and the cause was spread across Wi-Fi settings on the Mac, router and PC. This audits all of them and lists the fixes.
 - `behavior-tests`: This is the way.™ My way. Tests written as the user's flow, dependencies injected as plain functions, test factories that crash on anything not provided, fakes as plain data, and an injected clock instead of sleeps. The result: tests that survive any refactor and near-total coverage, cheaply.
 - `catch-up`: I come back from a break or a flood of agent notices and ask "catch me up" or "cmu". I want only what changed since my last message, concise and in a fixed shape: what landed, what is pending or blocked, and a decision only if one is needed. Long recaps bury the decision and repeat messages I can already read.
