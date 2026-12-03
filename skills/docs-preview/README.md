@@ -2,9 +2,9 @@
 
 Read Markdown in a GitHub-styled browser preview, or compare copies side by side. Rendering is fully offline, with light and dark themes, tables, task lists, fenced-code highlighting and heading links.
 
-**Why:** TODO: awaiting the user's own wording before publication.
+**Why:** I review docs changes, README variants and doc restructures, before they land, and I want to read them the way GitHub shows them, switch between files or compare versions side by side, on my laptop or my phone.
 
-Use it to preview a linked documentation set, review README variants, or compare two versions of a document. It needs Python 3 and a browser. Tailscale is optional for private phone access; no package install or CDN is needed to run the preview.
+Use it to preview a linked documentation set, review README variants, or compare versions of a document. It needs Python 3 and a browser. Tailscale is optional for private phone access; no package install or CDN is needed to run the preview.
 
 ## Run
 
@@ -18,7 +18,7 @@ python3 skills/docs-preview/scripts/serve-preview.py --mode versions 'A=drafts/a
 
 Run the command in the background to keep working. It prints the local URL, a Tailscale URL when available, and an exact stop command. `--port 0` (the default) picks a free port. `--local-only` skips Tailscale. It never opens a browser window itself.
 
-Files mode has a sidebar and follows relative links between selected documents, including fragments. Directories recursively select `.md` and `.markdown` files, pruning hidden directories and `node_modules` before descent. Quote globs so the script expands them. Versions mode opens two panes with selectors for any additional versions; sync scroll is proportional and can be turned off. On a narrow screen the two panes stack. It compares file contents, without Git, a diff engine or automatic live reload. Refresh to read edits; restart to change the selection.
+Files mode has a sidebar and follows relative links between selected documents, including fragments. Directories recursively select `.md` and `.markdown` files, pruning hidden directories and `node_modules` before descent. Quote globs so the script expands them. Versions mode shows every selected version in a labeled column on one page that scrolls as a whole. On a narrow screen the versions stack one after another, each with its own label. It compares file contents, without Git, a diff engine or automatic live reload. Refresh to read edits; restart to change the selection.
 
 ## Local resources and privacy
 

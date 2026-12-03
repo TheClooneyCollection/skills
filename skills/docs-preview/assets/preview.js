@@ -8,7 +8,6 @@ async function api(path, args = {}) {
 }
 let catalog;
 let panels = [];
-let syncing = false;
 function theme(dark) {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   $('#markdown-theme').href = '/assets/vendor/github-markdown-' + (dark ? 'dark' : 'light') + '.css';
@@ -20,7 +19,10 @@ try { theme((localStorage.getItem('docs-preview-theme') || (matchMedia('(prefers
 function slug(text) { return text.toLowerCase().replace(/[^\p{L}\p{N}\p{M}_\-\s]/gu, '').replace(/\s/g, '-'); }
 function jump(panel, anchor) {
   const target = [...panel.article.querySelectorAll('[data-anchor]')].find(el => el.dataset.anchor === anchor);
-  if (target) panel.scroll.scrollTop = target.offsetTop - panel.article.offsetTop;
+  if (target) {
+    if (catalog.mode === 'versions') target.scrollIntoView({block:'start'});
+    else panel.scroll.scrollTop = target.offsetTop - panel.article.offsetTop;
+  }
 }
 async function render(panel, id, anchor = '') {
   const generation = ++panel.generation;
@@ -54,7 +56,16 @@ async function render(panel, id, anchor = '') {
       const resolved = await resolve(href);
       if (resolved.kind === 'document') {
         a.href = '#' + encodeURIComponent(resolved.anchor);
-        a.onclick = event => {event.preventDefault(); render(panel, resolved.id, resolved.anchor);};
+        a.onclick = event => {
+          event.preventDefault();
+          if (catalog.mode === 'versions') {
+            const target = panels.find(item => item.id === resolved.id);
+            if (target) {
+              if (resolved.anchor) jump(target, resolved.anchor);
+              else target.container.scrollIntoView({block:'start'});
+            }
+          } else render(panel, resolved.id, resolved.anchor);
+        };
       } else {a.setAttribute('aria-disabled','true'); a.title = 'Outside the selected documents: ' + href;}
     }));
     if (generation !== panel.generation) return;
@@ -70,8 +81,8 @@ async function render(panel, id, anchor = '') {
       link.append(...heading.childNodes); heading.append(link);
     });
     panel.article.querySelectorAll('pre code').forEach(code => hljs.highlightElement(code));
-    panel.select.value = id;
-    panel.scroll.scrollTop = 0;
+    if (panel.select) panel.select.value = id;
+    if (panel.scroll) panel.scroll.scrollTop = 0;
     if (anchor) jump(panel, anchor);
     if (catalog.mode === 'files') {
       document.querySelectorAll('nav button').forEach(button => button.setAttribute('aria-current', String(button.dataset.id === id)));
@@ -83,21 +94,23 @@ async function render(panel, id, anchor = '') {
 function makePanel(index) {
   const container = document.createElement('section'); container.className='panel';
   const bar = document.createElement('div'); bar.className='panel-bar';
-  const select = document.createElement('select'); select.setAttribute('aria-label', index ? 'Right version' : (catalog.mode === 'files' ? 'Document' : 'Left version'));
-  catalog.docs.forEach(doc => {const option=document.createElement('option'); option.value=doc.id; option.textContent=doc.label; select.append(option);});
-  bar.append(select);
-  const scroll = document.createElement('div'); scroll.className='scroll';
-  const article = document.createElement('article'); article.className='markdown-body'; scroll.append(article);
-  container.append(bar,scroll); $('#panels').append(container);
-  const panel = {key:'panel'+index, id:null, generation:0,select,scroll,article};
-  select.onchange = () => render(panel,select.value);
-  scroll.addEventListener('scroll', () => {
-    if(syncing || !$('#sync').checked || catalog.mode !== 'versions') return;
-    syncing = true;
-    const fraction = scroll.scrollTop / Math.max(1,scroll.scrollHeight-scroll.clientHeight);
-    panels.filter(other=>other!==panel).forEach(other=>{other.scroll.scrollTop=fraction*(other.scroll.scrollHeight-other.scroll.clientHeight);});
-    requestAnimationFrame(()=>{syncing=false;});
-  });
+  const article = document.createElement('article'); article.className='markdown-body';
+  const panel = {key:'panel'+index, id:null, generation:0,container,article,select:null,scroll:null};
+  if (catalog.mode === 'versions') {
+    const label = document.createElement('strong'); label.className='version-label';
+    label.id = panel.key + '-label'; label.textContent = catalog.docs[index].label;
+    container.setAttribute('aria-labelledby', label.id);
+    bar.append(label); container.append(bar,article);
+  } else {
+    const select = document.createElement('select'); select.setAttribute('aria-label','Document');
+    catalog.docs.forEach(doc => {const option=document.createElement('option'); option.value=doc.id; option.textContent=doc.label; select.append(option);});
+    bar.append(select);
+    const scroll = document.createElement('div'); scroll.className='scroll'; scroll.append(article);
+    container.append(bar,scroll);
+    panel.select = select; panel.scroll = scroll;
+    select.onchange = () => render(panel,select.value);
+  }
+  $('#panels').append(container);
   return panel;
 }
 (async () => {
@@ -105,13 +118,12 @@ function makePanel(index) {
     catalog = await api('/api/catalog');
     $('#mode').textContent = catalog.mode === 'files' ? 'Files' : 'Versions';
     document.body.classList.toggle('versions',catalog.mode==='versions');
-    $('#sync-label').hidden = catalog.mode !== 'versions';
-    panels = Array.from({length:catalog.mode==='versions'?2:1},(_,i)=>makePanel(i));
+    panels = Array.from({length:catalog.mode==='versions'?catalog.docs.length:1},(_,i)=>makePanel(i));
     catalog.docs.forEach(doc=>{
       const button=document.createElement('button');button.textContent=doc.label;button.dataset.id=doc.id;
       button.onclick=()=>render(panels[0],doc.id);$('nav').append(button);
     });
     const hash = new URLSearchParams(location.hash.slice(1));
-    await Promise.all(panels.map((panel,i)=>render(panel, (i===0 && catalog.docs.some(d=>d.id===hash.get('doc'))) ? hash.get('doc') : catalog.docs[i].id, i===0 ? hash.get('anchor') || '' : '')));
+    await Promise.all(panels.map((panel,i)=>render(panel, (catalog.mode === 'files' && i===0 && catalog.docs.some(d=>d.id===hash.get('doc'))) ? hash.get('doc') : catalog.docs[i].id, i===0 ? hash.get('anchor') || '' : '')));
   } catch(error) {status(error.message);}
 })();

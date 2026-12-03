@@ -10,7 +10,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(),'docs-preview-browser-'));
 const children = [];
 const urls = {};
 async function serve(mode) {
-  const child=spawn(process.env.PYTHON || 'python3', [path.join(__dirname,'../skills/docs-preview/scripts/serve-preview.py'),'--local-only','--mode',mode,path.join(root,'a.md'),path.join(root,'b.md')]);
+  const child=spawn(process.env.PYTHON || 'python3', [path.join(__dirname,'../skills/docs-preview/scripts/serve-preview.py'),'--local-only','--mode',mode,path.join(root,'a.md'),path.join(root,'b.md'),...(mode === 'versions' ? [path.join(root,'c.md')] : [])]);
   children.push(child);
   return new Promise((resolve,reject)=>{
     const deadline=setTimeout(()=>reject(new Error('Server startup deadline exceeded')),10000);
@@ -23,6 +23,7 @@ async function serve(mode) {
 fs.writeFileSync(path.join(root,'a.md'), '# Hello World\n\n| A | B |\n|---|---|\n| one | two |\n\n- [x] Done\n- [ ] Next\n\n```python\nprint("hello")\n```\n\n[Other](b.md#second)\n\n![Local](local.svg)\n\n![Remote](https://example.invalid/no.png)\n<img src="https://example.invalid/raw.png" onerror="window.evil=1">\n<script>window.evil=2</script><map name="danger"><area href="https://example.invalid/map"></map>\n\n[Remote link](https://example.invalid/)\n\n'+'Paragraph\n\n'.repeat(100));
 fs.writeFileSync(path.join(root,'b.md'), '# Second\n\nBack [home](a.md#hello-world)\n\n'+'Longer paragraph\n\n'.repeat(150));
 fs.writeFileSync(path.join(root,'local.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="red"/></svg>');
+fs.writeFileSync(path.join(root,'c.md'), '# Third\n\n'+'Third version paragraph\n\n'.repeat(60));
 let browser;
 
 (async()=>{
@@ -53,22 +54,34 @@ let browser;
  assert.equal(await page.evaluate(()=>document.body.scrollHeight<=innerHeight),true);
  fs.appendFileSync(path.join(root,'a.md'),'\n## Reloaded\n');
  await page.reload(); await page.locator('[data-anchor=reloaded]').waitFor();
- await page.goto(url('versions'));
- await page.waitForFunction(()=>document.querySelectorAll('.markdown-body h1').length===2);
- assert.equal(await page.locator('.panel').count(),2);
  await page.setViewportSize({width:1440,height:1000});
- await page.locator('.scroll').first().evaluate(el=>el.scrollTop=600);
- await page.waitForFunction(()=>document.querySelectorAll('.scroll')[1].scrollTop>100);
- await page.getByLabel('Sync scroll').uncheck();
- const before=await page.locator('.scroll').nth(1).evaluate(el=>el.scrollTop);
- await page.locator('.scroll').first().evaluate(el=>el.scrollTop=1200);
- await page.evaluate(()=>new Promise(requestAnimationFrame));
- assert.equal(await page.locator('.scroll').nth(1).evaluate(el=>el.scrollTop),before);
- await page.getByLabel('Right version').selectOption('0');
- await page.waitForFunction(()=>[...document.querySelectorAll('.markdown-body h1')].every(el=>el.textContent==='Hello World'));
+ await page.goto(url('versions'));
+ await page.waitForFunction(()=>document.querySelectorAll('.markdown-body h1').length===3);
+ assert.equal(await page.locator('.panel').count(),3);
+ assert.deepEqual(await page.locator('.version-label').allTextContents(),['a.md','b.md','c.md']);
+ assert.equal(await page.locator('.scroll').count(),0);
+ const desktop = await page.locator('.panel').evaluateAll(els=>els.map(el=>({x:el.getBoundingClientRect().x,y:el.getBoundingClientRect().y,overflow:getComputedStyle(el).overflowY})));
+ assert.ok(desktop[0].x < desktop[1].x && desktop[1].x < desktop[2].x);
+ assert.ok(desktop.every(item=>item.y===desktop[0].y && item.overflow==='visible'));
+ await page.mouse.move(200,600); await page.mouse.wheel(0,600);
+ await page.waitForFunction(()=>window.scrollY>100);
+ const tops=await page.locator('.panel').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().top));
+ assert.ok(tops.every(top=>top===tops[0] && top<0));
+ await page.evaluate(()=>window.scrollTo(0,0));
+ await page.locator('.panel').first().getByText('Other',{exact:true}).click();
+ assert.deepEqual(await page.locator('.markdown-body h1').allTextContents(),['Hello World','Second','Third']);
+ await page.setViewportSize({width:390,height:844});
+ await page.evaluate(()=>window.scrollTo(0,0));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ const mobile=await page.locator('.panel').evaluateAll(els=>els.map(el=>({top:el.getBoundingClientRect().top,bottom:el.getBoundingClientRect().bottom,width:el.getBoundingClientRect().width})));
+ assert.ok(mobile[1].top>=mobile[0].bottom && mobile[2].top>=mobile[1].bottom);
+ assert.ok(mobile.every(item=>item.width===390));
+ await page.locator('.version-label').nth(2).scrollIntoViewIfNeeded();
+ assert.ok(await page.evaluate(()=>window.scrollY>1000));
+ assert.equal(await page.locator('.version-label').nth(2).isVisible(),true);
 
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- console.log('PASS: GFM, highlighting, local images, sanitized HTML, internal navigation, light/dark, 390px, refresh, versions selection, synced/unsynced scroll, zero external requests');
+ console.log('PASS: GFM, highlighting, local images, sanitized HTML, internal navigation, light/dark, 390px, refresh, all-version columns, whole-page scrolling, labeled mobile stacking, zero external requests');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
  if(browser) await browser.close();
  for(const child of children) child.kill();

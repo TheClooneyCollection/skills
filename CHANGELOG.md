@@ -1,5 +1,12 @@
 # Changelog
 
+## Compare every document version on one page
+
+`v1.30.2` · 2026-12-03 · Fix
+
+- Show all selected versions as labeled columns on a single scrolling page; on phones, stack complete versions one after another with clear labels.
+- Keep version links within the existing columns and use the supplied first-person Why in both READMEs.
+
 ## Safer private document previews
 
 `v1.30.1` · 2026-12-03 · Fix
@@ -12,7 +19,7 @@
 
 `v1.30.0` · 2026-12-03 · Feature
 
-- Add docs-preview with a GitHub-styled file browser, relative document links, local images, light/dark themes and side-by-side versions with optional scroll sync.
+- Add docs-preview with a GitHub-styled file browser, relative document links, local images, light/dark themes and all versions side by side on one scrolling page, stacked with labels on phones.
 - Bundle pinned Markdown rendering, HTML sanitizing, code highlighting and CSS assets; preview pages make no external requests.
 - Serve fresh files through a Python loopback server, optionally reachable through private Tailscale Serve, with printed URLs and cleanup commands. Remote resources stay inactive; refresh reads edits and restart changes the file selection.
 
