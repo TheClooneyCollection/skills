@@ -11,6 +11,7 @@ Workflow skills for coding agents. They work in Claude Code, Codex and any agent
 | `behavior-tests` | Tests as the user's flow, dependencies injected as plain functions. |
 | `catch-up` | Brief what changed since your last message: landed work, pending work and a decision when needed. |
 | `design-lab` | Compare mockups and image rounds in a private, phone-friendly lab before implementation. |
+| `docs-preview` | Preview Markdown offline, browse linked files and compare versions side by side. |
 | `engineering-standards` | Build and review app architecture, boundaries, dependencies and testable state. |
 | `illustrate-post` | Illustrate a post or doc with image variants from several models, picked from one gallery. |
 | `logo` | Design a project logo with an image model and add it to the README. |
@@ -20,7 +21,7 @@ Workflow skills for coding agents. They work in Claude Code, Codex and any agent
 | `tiny-slice` | Focused pairing, one tiny slice at a time. |
 | `wrap-up` | Before clearing a session, report what to save and what is unfinished. |
 
-`afk` and `agent-pool` are written for agents talking through [tmux-agents](https://github.com/TheClooneyCollection/tmux-agents), `logo` and `illustrate-post` generate images with Codex, and `release` publishes with the GitHub CLI (`gh`). `design-lab` uses Python 3 and headless Chrome, with optional Tailscale for phone review. The rest have no dependencies.
+`afk` and `agent-pool` are written for agents talking through [tmux-agents](https://github.com/TheClooneyCollection/tmux-agents), `logo` and `illustrate-post` generate images with Codex, and `release` publishes with the GitHub CLI (`gh`). `design-lab` uses Python 3 and headless Chrome, with optional Tailscale for phone review. `docs-preview` uses Python 3 and a browser, with optional Tailscale. The rest have no dependencies.
 
 ## Why
 
@@ -33,6 +34,7 @@ Each skill started as a problem I kept hitting in my own sessions. The second ti
 - `behavior-tests`: This is the way.™ My way. Tests written as the user's flow, dependencies injected as plain functions, test factories that crash on anything not provided, fakes as plain data, and an injected clock instead of sleeps. The result: tests that survive any refactor and near-total coverage, cheaply.
 - `catch-up`: I come back from a break or a flood of agent notices and ask "catch me up" or "cmu". I want only what changed since my last message, concise and in a fixed shape: what landed, what is pending or blocked, and a decision only if one is needed. Long recaps bury the decision and repeat messages I can already read.
 - `design-lab`: With how easy it is to try things with AI agents, I like to experiment with designs. This puts everything together in one place that I can open from my phone: every round, every verdict and the before versions, so I can compare, pick and come back later without anything getting lost in chat.
+- `docs-preview`: TODO: awaiting the user's own wording before publication.
 - `engineering-standards`: I want every app I build to start from the same foundation: simple objects, strong single responsibility, strong boundaries, full dependency injection, and state and logic you can test. Writing it down once means agents build to that standard by default, instead of me re-explaining it on every project.
 - `illustrate-post`: I wanted to see the best work from both Claude and an image model before picking a post's images. This has Claude draw the precise diagrams while an image model tries a few consistent styles on every image, all on one page, so I pick per image and mix freely.
 - `logo`: This aligns the icon, wordmark and dark-mode versions by building them all from the one image I picked.

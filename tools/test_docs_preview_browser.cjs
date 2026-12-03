@@ -1,0 +1,75 @@
+// Optional browser smoke: needs Playwright and a headless Chromium installation.
+// Uses generated fixtures, loopback only, and blocks every external request.
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const {spawn} = require('node:child_process');
+const root = fs.mkdtempSync(path.join(os.tmpdir(),'docs-preview-browser-'));
+const children = [];
+const urls = {};
+async function serve(mode) {
+  const child=spawn(process.env.PYTHON || 'python3', [path.join(__dirname,'../skills/docs-preview/scripts/serve-preview.py'),'--local-only','--mode',mode,path.join(root,'a.md'),path.join(root,'b.md')]);
+  children.push(child);
+  return new Promise((resolve,reject)=>{
+    const deadline=setTimeout(()=>reject(new Error('Server startup deadline exceeded')),10000);
+    let output='';
+    child.on('error',reject);
+    child.on('exit',code=>reject(new Error('Server exited: '+code)));
+    child.stdout.on('data',chunk=>{output+=chunk;const match=output.match(/Local: (\S+)/);if(match){clearTimeout(deadline);urls[mode]=match[1];resolve();}});
+  });
+}
+fs.writeFileSync(path.join(root,'a.md'), '# Hello World\n\n| A | B |\n|---|---|\n| one | two |\n\n- [x] Done\n- [ ] Next\n\n```python\nprint("hello")\n```\n\n[Other](b.md#second)\n\n![Local](local.svg)\n\n![Remote](https://example.invalid/no.png)\n<img src="https://example.invalid/raw.png" onerror="window.evil=1">\n<script>window.evil=2</script>\n\n[Remote link](https://example.invalid/)\n\n'+'Paragraph\n\n'.repeat(100));
+fs.writeFileSync(path.join(root,'b.md'), '# Second\n\nBack [home](a.md#hello-world)\n\n'+'Longer paragraph\n\n'.repeat(150));
+fs.writeFileSync(path.join(root,'local.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="red"/></svg>');
+let browser;
+
+(async()=>{
+ await serve('files'); await serve('versions');
+ browser=await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,headless:true,args:['--disable-gpu']});
+ const page=await browser.newPage({viewport:{width:1440,height:1000}});
+ const errors=[], external=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',route=>{if(!route.request().url().startsWith('http://127.0.0.1:')){external.push(route.request().url());return route.abort();}return route.continue();});
+ const url=mode=>urls[mode];
+ await page.goto(url('files'));
+ await page.locator('.markdown-body h1').waitFor();
+ assert.equal(await page.locator('table tbody tr').count(),1);
+ assert.equal(await page.locator('.markdown-body input[type=checkbox]:checked').count(),1);
+ assert.ok(await page.locator('.hljs-built_in').count()>0);
+ assert.ok(await page.locator('.markdown-body img').evaluate(img=>img.complete&&img.naturalWidth>0));
+ assert.equal(await page.evaluate(()=>window.evil),undefined);
+ await page.locator('.markdown-body a').filter({hasText:'Other'}).click();
+ await page.waitForFunction(()=>document.querySelector('.markdown-body h1')?.textContent==='Second');
+ assert.equal(await page.locator('nav button[aria-current=true]').innerText(),'b.md');
+ await page.locator('.markdown-body a').filter({hasText:'home'}).click();
+ await page.waitForFunction(()=>document.querySelector('.markdown-body h1')?.textContent==='Hello World');
+ await page.getByRole('button',{name:'Dark mode',exact:true}).click();
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.equal(await page.evaluate(()=>document.body.scrollHeight<=innerHeight),true);
+ fs.appendFileSync(path.join(root,'a.md'),'\n## Reloaded\n');
+ await page.reload(); await page.locator('[data-anchor=reloaded]').waitFor();
+ await page.goto(url('versions'));
+ await page.waitForFunction(()=>document.querySelectorAll('.markdown-body h1').length===2);
+ assert.equal(await page.locator('.panel').count(),2);
+ await page.setViewportSize({width:1440,height:1000});
+ await page.locator('.scroll').first().evaluate(el=>el.scrollTop=600);
+ await page.waitForFunction(()=>document.querySelectorAll('.scroll')[1].scrollTop>100);
+ await page.getByLabel('Sync scroll').uncheck();
+ const before=await page.locator('.scroll').nth(1).evaluate(el=>el.scrollTop);
+ await page.locator('.scroll').first().evaluate(el=>el.scrollTop=1200);
+ await page.evaluate(()=>new Promise(requestAnimationFrame));
+ assert.equal(await page.locator('.scroll').nth(1).evaluate(el=>el.scrollTop),before);
+ await page.getByLabel('Right version').selectOption('0');
+ await page.waitForFunction(()=>[...document.querySelectorAll('.markdown-body h1')].every(el=>el.textContent==='Hello World'));
+
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ console.log('PASS: GFM, highlighting, local images, sanitized HTML, internal navigation, light/dark, 390px, refresh, versions selection, synced/unsynced scroll, zero external requests');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
+ if(browser) await browser.close();
+ for(const child of children) child.kill();
+ fs.rmSync(root,{recursive:true,force:true});
+});

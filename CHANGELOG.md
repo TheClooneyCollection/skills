@@ -1,5 +1,13 @@
 # Changelog
 
+## Offline Markdown previews
+
+`v1.30.0` · 2026-12-03 · Feature
+
+- Add docs-preview with a GitHub-styled file browser, relative document links, local images, light/dark themes and side-by-side versions with optional scroll sync.
+- Bundle pinned Markdown rendering, HTML sanitizing, code highlighting and CSS assets; preview pages make no external requests.
+- Serve fresh files through a Python loopback server, optionally reachable through private Tailscale Serve, with printed URLs and cleanup commands. Remote resources stay inactive; refresh reads edits and restart changes the file selection.
+
 ## Keep statement ordering lint-only
 
 `v1.29.4` · 2026-12-02 · Fix
