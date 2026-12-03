@@ -24,3 +24,4 @@ jobs:
         run: |
           python3 tools/test_check_skills.py
           python3 tools/test_build_changelog.py
+          python3 tools/test_docs_preview.py

@@ -1,5 +1,13 @@
 # Changelog
 
+## Safer private document previews
+
+`v1.30.1` · 2026-12-03 · Fix
+
+- Accept only the preview loopback and detected tailnet hosts, sandbox image responses, and remove interactive image maps from rendered documents.
+- Disable the owned Tailscale Serve endpoint on normal exit, Ctrl-C or SIGTERM, keeping the printed cleanup command as a fallback.
+- Skip hidden and node_modules directories during directory selection; run the offline preview tests in CI and clarify bundled asset licensing.
+
 ## Offline Markdown previews
 
 `v1.30.0` · 2026-12-03 · Feature

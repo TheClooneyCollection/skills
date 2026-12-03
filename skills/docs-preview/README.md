@@ -18,13 +18,13 @@ python3 skills/docs-preview/scripts/serve-preview.py --mode versions 'A=drafts/a
 
 Run the command in the background to keep working. It prints the local URL, a Tailscale URL when available, and an exact stop command. `--port 0` (the default) picks a free port. `--local-only` skips Tailscale. It never opens a browser window itself.
 
-Files mode has a sidebar and follows relative links between selected documents, including fragments. Directories recursively select `.md` and `.markdown` files. Quote globs so the script expands them. Versions mode opens two panes with selectors for any additional versions; sync scroll is proportional and can be turned off. On a narrow screen the two panes stack. It compares file contents, without Git, a diff engine or automatic live reload. Refresh to read edits; restart to change the selection.
+Files mode has a sidebar and follows relative links between selected documents, including fragments. Directories recursively select `.md` and `.markdown` files, pruning hidden directories and `node_modules` before descent. Quote globs so the script expands them. Versions mode opens two panes with selectors for any additional versions; sync scroll is proportional and can be turned off. On a narrow screen the two panes stack. It compares file contents, without Git, a diff engine or automatic live reload. Refresh to read edits; restart to change the selection.
 
 ## Local resources and privacy
 
 Each file grants its containing directory as an image root; each directory input grants that directory. A glob grants each matching file's containing directory. `--root assets` adds an image root when a relative image is outside those roots. Only selected Markdown and image files are served: hidden paths, directory listings, other file types and symlink escapes are rejected. Do not choose unnecessarily broad roots.
 
-The server follows design-lab's loopback/no-store pattern. With a running tailnet it uses `tailscale serve --bg --https=<port> <port>`, exposes the preview to your tailnet, and prints `tailscale serve --https=<port> off` as part of cleanup. A failed Tailscale setup falls back to loopback.
+The server follows design-lab's loopback/no-store pattern. With a running tailnet it uses `tailscale serve --bg --https=<port> <port>`, exposes the preview to your tailnet, and prints `tailscale serve --https=<port> off` as part of cleanup. A failed Tailscale setup falls back to loopback. Normal exit, Ctrl-C and SIGTERM automatically disable the owned Serve endpoint; the printed command remains a fallback for forced termination or cleanup failure. Requests must use the exact loopback or detected tailnet hostname and selected port.
 
 The browser makes no external requests. Remote links and images are inactive, and unselected documents stay unavailable. Raw HTML is sanitized; scripts, embedded pages, forms and custom CSS do not run. Local SVG images render as images, with a restrictive content policy. This is a review preview, not an exact reproduction of GitHub's full rendering service.
 

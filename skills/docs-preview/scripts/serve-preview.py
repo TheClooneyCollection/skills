@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local, no-store Markdown preview. Run with --help for input examples."""
 import argparse
+import atexit
 import functools
 import glob
 import http.server
@@ -9,6 +10,7 @@ import mimetypes
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -25,6 +27,15 @@ def contained(path, root):
         return not any(part.startswith('.') for part in parts)
     except (ValueError, OSError):
         return False
+
+
+def markdown_files(root):
+    for directory, dirs, files in os.walk(root, followlinks=False):
+        dirs[:] = sorted(name for name in dirs
+                         if not name.startswith('.') and name != 'node_modules')
+        for name in sorted(files):
+            if not name.startswith('.') and Path(name).suffix.lower() in MARKDOWN:
+                yield Path(directory) / name
 
 
 class Preview:
@@ -44,7 +55,7 @@ class Preview:
             for match in matches:
                 path = Path(match).absolute()
                 root = path if path.is_dir() else path.parent
-                candidates = sorted(path.rglob('*')) if path.is_dir() else [path]
+                candidates = sorted(markdown_files(path)) if path.is_dir() else [path]
                 self.roots.append(root.resolve())
                 for candidate in candidates:
                     if not contained(candidate, root) or candidate.suffix.lower() not in MARKDOWN:
@@ -121,12 +132,16 @@ class NoStore(http.server.BaseHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store, max-age=0')
-        self.send_header('Content-Security-Policy', CSP)
+        self.send_header('Content-Security-Policy', CSP + ('; sandbox' if unquote(urlsplit(self.path).path) == '/image' else ''))
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
         super().end_headers()
 
     def do_GET(self):
+        hosts = self.headers.get_all('Host', [])
+        if len(hosts) != 1 or hosts[0].lower() not in self.server.allowed_hosts:
+            self.send_error(421, 'Unrecognized preview host')
+            return
         try:
             status, mime, body = self.preview.response(self.path)
         except (OSError, ValueError, UnicodeError):
@@ -157,6 +172,33 @@ def tailnet(port, run):
         return None, 'Tailscale unavailable; use the local URL.'
 
 
+class TailnetProxy:
+    """Own one Serve endpoint; close is safe from both finally and atexit."""
+    def __init__(self, port, run):
+        self.port, self.run, self.active = port, run, False
+
+    def start(self):
+        url, warning = tailnet(self.port, self.run)
+        self.active = url is not None
+        return url, warning
+
+    def close(self):
+        if not self.active:
+            return
+        try:
+            result = self.run(['tailscale', 'serve', '--https=' + str(self.port), 'off'])
+            if result.returncode == 0:
+                self.active = False
+                return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        print('Cleanup failed; run tailscale serve --https=' + str(self.port) + ' off', file=sys.stderr)
+
+
+def terminate(signum, frame):
+    raise SystemExit(128 + signum)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inputs', nargs='+', help='Files, directories or quoted globs; optional label=path')
@@ -171,18 +213,27 @@ def main():
         parser.error(str(error))
     server = http.server.ThreadingHTTPServer(('127.0.0.1', args.port), functools.partial(NoStore, preview=preview))
     port = server.server_address[1]
-    print('Local: http://127.0.0.1:' + str(port), flush=True)
-    tail_url = None
-    if not args.local_only:
-        tail_url, warning = tailnet(port, lambda argv: subprocess.run(argv, capture_output=True, text=True, timeout=15))
-        print('Tailscale: ' + tail_url if tail_url else warning, flush=True)
-    print('Stop: kill ' + str(os.getpid()) + ('; tailscale serve --https=' + str(port) + ' off' if tail_url else ''), flush=True)
+    server.allowed_hosts = {'127.0.0.1:' + str(port), 'localhost:' + str(port)}
+    proxy = TailnetProxy(port, lambda argv: subprocess.run(argv, capture_output=True, text=True, timeout=15))
+    atexit.register(proxy.close)
+    previous_term = signal.signal(signal.SIGTERM, terminate)
     try:
+        tail_url = None
+        if not args.local_only:
+            tail_url, warning = proxy.start()
+            if tail_url:
+                server.allowed_hosts.add(urlsplit(tail_url).netloc.lower())
+            print('Tailscale: ' + tail_url if tail_url else warning, flush=True)
+        print('Local: http://127.0.0.1:' + str(port), flush=True)
+        print('Stop: kill ' + str(os.getpid()) + ('; tailscale serve --https=' + str(port) + ' off' if tail_url else ''), flush=True)
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
         server.server_close()
+        proxy.close()
+        signal.signal(signal.SIGTERM, previous_term)
+
 
 
 if __name__ == '__main__':

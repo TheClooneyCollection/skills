@@ -30,7 +30,7 @@ async function render(panel, id, anchor = '') {
     const data = await api('/api/doc', {id});
     const fragment = DOMPurify.sanitize(marked.parse(data.text, {gfm:true}), {
       RETURN_DOM_FRAGMENT:true, SANITIZE_NAMED_PROPS:true, USE_PROFILES:{html:true},
-      FORBID_TAGS:['style','form','video','audio','source','iframe','object','embed','link','meta'],
+      FORBID_TAGS:['area','map','style','form','video','audio','source','iframe','object','embed','link','meta'],
       FORBID_ATTR:['style','srcset','poster','background','ping','autofocus']
     });
     // Strip image sources before inserting anything into the live document.

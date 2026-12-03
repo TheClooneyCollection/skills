@@ -20,7 +20,7 @@ async function serve(mode) {
     child.stdout.on('data',chunk=>{output+=chunk;const match=output.match(/Local: (\S+)/);if(match){clearTimeout(deadline);urls[mode]=match[1];resolve();}});
   });
 }
-fs.writeFileSync(path.join(root,'a.md'), '# Hello World\n\n| A | B |\n|---|---|\n| one | two |\n\n- [x] Done\n- [ ] Next\n\n```python\nprint("hello")\n```\n\n[Other](b.md#second)\n\n![Local](local.svg)\n\n![Remote](https://example.invalid/no.png)\n<img src="https://example.invalid/raw.png" onerror="window.evil=1">\n<script>window.evil=2</script>\n\n[Remote link](https://example.invalid/)\n\n'+'Paragraph\n\n'.repeat(100));
+fs.writeFileSync(path.join(root,'a.md'), '# Hello World\n\n| A | B |\n|---|---|\n| one | two |\n\n- [x] Done\n- [ ] Next\n\n```python\nprint("hello")\n```\n\n[Other](b.md#second)\n\n![Local](local.svg)\n\n![Remote](https://example.invalid/no.png)\n<img src="https://example.invalid/raw.png" onerror="window.evil=1">\n<script>window.evil=2</script><map name="danger"><area href="https://example.invalid/map"></map>\n\n[Remote link](https://example.invalid/)\n\n'+'Paragraph\n\n'.repeat(100));
 fs.writeFileSync(path.join(root,'b.md'), '# Second\n\nBack [home](a.md#hello-world)\n\n'+'Longer paragraph\n\n'.repeat(150));
 fs.writeFileSync(path.join(root,'local.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="red"/></svg>');
 let browser;
@@ -39,6 +39,7 @@ let browser;
  assert.ok(await page.locator('.hljs-built_in').count()>0);
  assert.ok(await page.locator('.markdown-body img').evaluate(img=>img.complete&&img.naturalWidth>0));
  assert.equal(await page.evaluate(()=>window.evil),undefined);
+ assert.equal(await page.locator('.markdown-body area,.markdown-body map').count(),0);
  await page.locator('.markdown-body a').filter({hasText:'Other'}).click();
  await page.waitForFunction(()=>document.querySelector('.markdown-body h1')?.textContent==='Second');
  assert.equal(await page.locator('nav button[aria-current=true]').innerText(),'b.md');

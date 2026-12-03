@@ -3,6 +3,8 @@ import io
 import json
 from pathlib import Path
 import runpy
+import signal
+from types import SimpleNamespace
 import subprocess
 import tempfile
 import unittest
@@ -29,21 +31,22 @@ class PreviewFlow(unittest.TestCase):
         (self.docs / 'escape.md').symlink_to(self.root / 'outside.md')
         self.preview = Preview([str(self.docs)])
 
-    def request(self, path, method='GET'):
+    def request(self, path, method='GET', host='127.0.0.1:12345'):
         # Exercise the real HTTP handler without a listening socket or network.
         output = io.BytesIO()
         class Socket:
             def makefile(self, mode, *args):
-                return io.BytesIO((method + ' ' + path + ' HTTP/1.0\r\n\r\n').encode())
+                return io.BytesIO((method + ' ' + path + ' HTTP/1.0\r\n' + ('Host: ' + host + '\r\n' if host is not None else '') + '\r\n').encode())
             def sendall(self, data):
                 output.write(data)
         class Quiet(NoStore):
             def log_message(self, *args):
                 pass
-        Quiet(Socket(), ('127.0.0.1', 1), None, preview=self.preview)
+        Quiet(Socket(), ('127.0.0.1', 1), SimpleNamespace(allowed_hosts={'127.0.0.1:12345','localhost:12345','host.tail.test:12345'}), preview=self.preview)
         headers, body = output.getvalue().split(b'\r\n\r\n', 1)
         self.assertIn(b'Cache-Control: no-store, max-age=0', headers)
         self.assertIn(b"default-src 'none'", headers)
+        self.last_headers = headers
         return int(headers.split()[1]), body
 
     def test_select_browse_link_image_and_refresh(self):
@@ -58,6 +61,32 @@ class PreviewFlow(unittest.TestCase):
         self.assertEqual(self.request('/api/doc?id=0','HEAD'), (200,b''))
         (self.docs/'one.md').unlink()
         self.assertEqual(self.request('/api/doc?id=0')[0], 404)
+
+    def test_only_exact_loopback_and_tailnet_hosts_can_read_documents(self):
+        for host in ('127.0.0.1:12345', 'localhost:12345', 'host.tail.test:12345'):
+            self.assertEqual(self.request('/api/doc?id=0', host=host)[0], 200)
+        for host in (None, '', 'attacker.test:12345', 'localhost', 'localhost:80',
+                     '127.0.0.1:12345.attacker.test', 'host.tail.test:12346',
+                     '127.0.0.1:12345\r\nHost: attacker.test:12345'):
+            for method in ('GET', 'HEAD'):
+                self.assertEqual(self.request('/api/doc?id=0', method, host)[0], 421, host)
+
+    def test_images_have_a_sandbox_policy_but_the_ui_can_run(self):
+        self.assertEqual(self.request('/image?id=0&href=image.svg')[0], 200)
+        self.assertIn(b'; sandbox', self.last_headers)
+        self.assertEqual(self.request('/%69mage?id=0&href=image.svg')[0], 200)
+        self.assertIn(b'; sandbox', self.last_headers)
+        self.assertEqual(self.request('/')[0], 200)
+        self.assertNotIn(b'; sandbox', self.last_headers)
+
+    def test_directory_selection_skips_hidden_and_dependency_trees(self):
+        for directory in ('.hidden/deep', 'node_modules/package', 'nested/node_modules/package', 'nested/visible'):
+            folder = self.docs / directory
+            folder.mkdir(parents=True)
+            (folder / 'readme.md').write_text('# Nested')
+        data = json.loads(Preview([str(self.docs)]).response('/api/catalog')[2])
+        self.assertEqual([doc['label'] for doc in data['docs']],
+                         ['nested/visible/readme.md', 'one.md', 'two.md'])
 
     def test_versions_and_globs_keep_labels_and_order(self):
         preview = Preview(['A='+str(self.docs/'one.md'),'B='+str(self.docs/'two.md')], 'versions')
@@ -102,6 +131,34 @@ class TailnetFlow(unittest.TestCase):
         url, warning = tailnet(12345,lambda argv: responses[tuple(argv)])
         self.assertEqual(url,'https://host.tail.test:12345')
         self.assertIsNone(warning)
+
+    def test_owned_proxy_is_removed_on_exit_and_sigterm_only_once(self):
+        for interrupted in (False, True):
+            commands = []
+            def run(argv):
+                commands.append(argv)
+                if argv[1] == 'status':
+                    return subprocess.CompletedProcess(argv, 0, json.dumps({'BackendState':'Running', 'Self':{'DNSName':'host.tail.test'}}), '')
+                return subprocess.CompletedProcess(argv, 0, '', '')
+            proxy = MODULE['TailnetProxy'](12345, run)
+            proxy.start()
+            try:
+                if interrupted:
+                    MODULE['terminate'](signal.SIGTERM, None)
+            except SystemExit as error:
+                self.assertEqual(error.code, 128 + signal.SIGTERM)
+            finally:
+                proxy.close()
+            proxy.close()  # atexit after finally must not remove anything twice
+            self.assertEqual(commands.count(['tailscale','serve','--https=12345','off']), 1)
+
+    def test_unowned_proxy_is_never_removed(self):
+        def run(argv):
+            self.assertEqual(argv, ['tailscale', 'status', '--json'])
+            return subprocess.CompletedProcess(argv, 0, '{"BackendState":"Stopped"}', '')
+        proxy = MODULE['TailnetProxy'](12345, run)
+        proxy.start()
+        proxy.close()
 
     def test_missing_offline_and_failed_tailscale_fall_back_to_local(self):
         def absent(argv): raise FileNotFoundError()

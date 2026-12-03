@@ -5,11 +5,14 @@ These files ship with the skill; no runtime downloads. Source files are unmodifi
 | Library | Pinned version | License | Upstream |
 | --- | --- | --- | --- |
 | Marked | 15.0.12 | MIT, see `marked.LICENSE` | https://github.com/markedjs/marked |
-| DOMPurify | 3.5.1 | Apache-2.0 OR MPL-2.0, see `dompurify.LICENSE` | https://github.com/cure53/DOMPurify |
+| DOMPurify | 3.5.1 | Apache-2.0 (redistribution choice), see `dompurify.LICENSE` | https://github.com/cure53/DOMPurify |
 | github-markdown-css | 5.8.1 | MIT, see `github-markdown-css.LICENSE` | https://github.com/sindresorhus/github-markdown-css |
+| github-highlight.css | 11.11.1 | BSD-3-Clause, see `highlight.LICENSE` | highlight.js npm package, `styles/github.css` via jsDelivr |
 | highlight.js | 11.11.1 | BSD-3-Clause, see `highlight.LICENSE` | https://github.com/highlightjs/highlight.js |
 
 Marked, DOMPurify and the CSS/license files came from the exact npm versions via jsDelivr. The highlight.js browser bundle came from cdnjs 11.11.1 (common languages). These upstream URLs are provenance only, never loaded by the preview.
+
+DOMPurify is redistributed under Apache-2.0; its upstream license file also describes the alternative MPL-2.0 grant.
 
 ## SHA-256
 
