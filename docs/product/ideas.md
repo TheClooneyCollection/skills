@@ -4,6 +4,7 @@ Every idea the user raises, newest first. Status is `new`, `planned`, `done` or 
 
 | Date | Idea | Status | Outcome |
 |---|---|---|---|
+| 2026-12-04 | Portable tmux workspaces with reversible window hiding and one-call agent use | done | Added [tmux-workspace](../../skills/tmux-workspace/README.md) |
 | 2026-12-03 | Offline GitHub-styled Markdown preview with linked files and side-by-side versions | done | Added [docs-preview](../../skills/docs-preview/README.md) |
 | 2026-11-17 | Apply the approved generic code-style conventions to engineering standards | done | Added declaration-line ordering, precise semantic spacing, cohesive operation values, enum projections and multiline layout to [engineering-standards](../../skills/engineering-standards/README.md); project tooling stays local |
 | 2026-11-17 | Always use explicit external argument labels, including the first parameter, and name functions and parameters together so calls retain domain meaning | done | Extended rule 14 in [engineering-standards](../../skills/engineering-standards/references/structure.md), with required external signatures and closure function types distinguished |

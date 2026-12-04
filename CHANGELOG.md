@@ -1,5 +1,12 @@
 # Changelog
 
+## Reversible tmux workspaces
+
+`v1.32.0` · 2026-12-04 · Feature
+
+- Create independent workspaces and hide selected windows without stopping their processes, from one terminal command or agent request.
+- Restore original links and hidden options, preserving new windows and retaining recovery state on failure. Navigation filtering requires a picker that honors hidden options.
+
 ## New skill: agents-usage
 
 `v1.31.0` · 2026-12-03 · Feature

@@ -37,6 +37,7 @@
         "./skills/polish-readme",
         "./skills/release",
         "./skills/tiny-slice",
+        "./skills/tmux-workspace",
         "./skills/wrap-up"
       ]
     }

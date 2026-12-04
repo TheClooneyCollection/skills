@@ -26,3 +26,8 @@ jobs:
           python3 tools/test_build_changelog.py
           python3 tools/test_docs_preview.py
           python3 tools/test_agents_usage.py
+      - name: Workspace integration tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tmux
+          python3 tools/test_tmux_workspace.py
