@@ -1,5 +1,11 @@
 # Changelog
 
+## Swift template folders follow the standards
+
+`v1.32.2` · 2026-12-21 · Fix
+
+- New Swift projects group app code under `Domain/` and by concept inside each layer, matching `engineering-standards`, instead of a flat `DomainModels/` folder.
+
 ## Time injection matches engineering-standards
 
 `v1.32.1` · 2026-12-21 · Fix
