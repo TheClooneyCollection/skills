@@ -47,9 +47,9 @@ Areas grow with the project. Record a new decision as its own file there; when n
 
 ## Versioning
 
-Releases follow semantic versioning, `vMAJOR.MINOR.PATCH`, derived from conventional commits on the first-parent history of `main`: a `!` subject (`feat!: ...`, `fix(api)!: ...`) bumps MAJOR, a `feat` bumps MINOR, a `fix` bumps PATCH; other commit types do not change the version. Tag only when the user asks, with an annotated tag equal to the derived version: `git tag -a vX.Y.Z -m "vX.Y.Z"`.
+Releases follow semantic versioning, `vMAJOR.MINOR.PATCH`, derived from conventional commits on the first-parent history of `main`: a `!` subject of any type (`feat!: ...`, `refactor(api)!: ...`) bumps MAJOR, a `feat` bumps MINOR, a `fix` bumps PATCH; other commit types do not change the version. Tag only when the user asks, with an annotated tag equal to the derived version: `git tag -a vX.Y.Z -m "vX.Y.Z"`.
 
-Every feat and fix commit adds its own changelog note file, then refreshes CHANGELOG.md: see [docs/development/changelog-notes/README.md](docs/development/changelog-notes/README.md).
+Every feat and fix commit, and any `!` commit, adds its own changelog note file, then refreshes CHANGELOG.md: see [docs/development/changelog-notes/README.md](docs/development/changelog-notes/README.md).
 
 ## Release
 

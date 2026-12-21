@@ -1,5 +1,12 @@
 # Changelog
 
+## Breaking commits of any type bump the version
+
+`v1.34.0` · 2026-12-21 · Feature
+
+- The changelog builder now lists any commit with a `!` subject (`refactor!: ...`, `chore(api)!: ...`), not just `feat` and `fix`. Under semver it bumps MAJOR; under beta, another type's `!` bumps MINOR like a `feat`.
+- The versioning and changelog-notes templates state the same rule.
+
 ## Changelog versions can start from a baseline
 
 `v1.33.0` · 2026-12-21 · Feature
