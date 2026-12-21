@@ -1,5 +1,11 @@
 # Changelog
 
+## Changelog versions can start from a baseline
+
+`v1.33.0` · 2026-12-21 · Feature
+
+- `tools/build_changelog.json` takes an optional `baseline` (`{"version": "v1.0.0", "through": "<commit subject>"}`): commits through that subject share the baseline version, and later ones bump from it.
+
 ## Catch-up parts sized by need
 
 `v1.32.3` · 2026-12-21 · Fix
