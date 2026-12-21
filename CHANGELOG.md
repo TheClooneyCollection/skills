@@ -1,5 +1,11 @@
 # Changelog
 
+## Catch-up parts sized by need
+
+`v1.32.3` · 2026-12-21 · Fix
+
+- Each catch-up part now runs as long as the user needs to act on it, instead of a fixed one or two sentences.
+
 ## Swift template folders follow the standards
 
 `v1.32.2` · 2026-12-21 · Fix
