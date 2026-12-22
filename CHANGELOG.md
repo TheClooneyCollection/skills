@@ -1,5 +1,11 @@
 # Changelog
 
+## Vet app installs
+
+`v1.35.0` · 2026-12-22 · Feature
+
+- Before installing or running a new app, CLI or package, check the publisher, the brew cask or formula, the checksum and the macOS signature, and stop at the first check that fails.
+
 ## Breaking commits of any type bump the version
 
 `v1.34.0` · 2026-12-21 · Feature

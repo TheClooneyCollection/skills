@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "clooney",
-      "description": "Workflow skills: away mode, catch-up briefs, focused pairing, agent pools, agent docs, token usage reports, behavior tests, engineering standards, project setup, README polish, design labs, post illustrations, logos, releases and session wrap-up",
+      "description": "Workflow skills: away mode, catch-up briefs, focused pairing, agent pools, agent docs, token usage reports, behavior tests, engineering standards, project setup, README polish, design labs, post illustrations, logos, releases, app install vetting and session wrap-up",
       "author": {
         "name": "Nicholas Clooney"
       },
@@ -38,6 +38,7 @@
         "./skills/release",
         "./skills/tiny-slice",
         "./skills/tmux-workspace",
+        "./skills/vet-app-install",
         "./skills/wrap-up"
       ]
     }
