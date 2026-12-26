@@ -1,5 +1,11 @@
 # Changelog
 
+## Collaborated machine cleanup
+
+`v1.36.0` · 2026-12-26 · Feature
+
+- When the machine is slow, rank CPU and memory use, map agent processes to tmux panes, and ask each project's main to close its own stale agents, then report before and after.
+
 ## Vet app installs
 
 `v1.35.0` · 2026-12-22 · Feature

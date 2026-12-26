@@ -11,6 +11,7 @@ Workflow skills for coding agents. They work in Claude Code, Codex and any agent
 | `avp-mvd-alvr-stutter-resolver` | Audit and fix Vision Pro MVD and ALVR stutter: AWDL channel hopping, router, wired path, subnets. |
 | `behavior-tests` | Tests as the user's flow, dependencies injected as plain functions. |
 | `catch-up` | Brief what changed since your last message: landed work, pending work and a decision when needed. |
+| `collaborated-machine-cleanup` | Free up a slow machine and have each tmux project's main close its own stale agents. |
 | `design-lab` | Compare mockups and image rounds in a private, phone-friendly lab before implementation. |
 | `docs-preview` | Preview Markdown offline, browse linked files and compare versions side by side. |
 | `engineering-standards` | Build and review app architecture, boundaries, dependencies and testable state. |
@@ -24,7 +25,7 @@ Workflow skills for coding agents. They work in Claude Code, Codex and any agent
 | `vet-app-install` | Check an app or package is the vendor's own release before installing it. |
 | `wrap-up` | Before clearing a session, report what to save and what is unfinished. |
 
-`afk` and `agent-pool` are written for agents talking through [tmux-agents](https://github.com/TheClooneyCollection/tmux-agents), `logo` and `illustrate-post` generate images with Codex, and `release` publishes with the GitHub CLI (`gh`). `design-lab` uses Python 3 and headless Chrome, with optional Tailscale for phone review. `docs-preview` uses Python 3 and a browser, with optional Tailscale. `agents-usage` uses Python 3. `tmux-workspace` uses tmux and Python 3.9+. `vet-app-install` uses macOS `codesign` and `spctl`, and `gh`. The rest have no dependencies.
+`afk`, `agent-pool` and `collaborated-machine-cleanup` are written for agents talking through [tmux-agents](https://github.com/TheClooneyCollection/tmux-agents), `logo` and `illustrate-post` generate images with Codex, and `release` publishes with the GitHub CLI (`gh`). `design-lab` uses Python 3 and headless Chrome, with optional Tailscale for phone review. `docs-preview` uses Python 3 and a browser, with optional Tailscale. `agents-usage` uses Python 3. `tmux-workspace` uses tmux and Python 3.9+. `vet-app-install` uses macOS `codesign` and `spctl`, and `gh`. The rest have no dependencies.
 
 ## Why
 
@@ -37,6 +38,7 @@ Each skill started as a problem I kept hitting in my own sessions. The second ti
 - `avp-mvd-alvr-stutter-resolver`: My Vision Pro stream stuttered for no obvious reason, and the cause was spread across Wi-Fi settings on the Mac, router and PC. This audits all of them and lists the fixes.
 - `behavior-tests`: This is the way.™ My way. Tests written as the user's flow, dependencies injected as plain functions, test factories that crash on anything not provided, fakes as plain data, and an injected clock instead of sleeps. The result: tests that survive any refactor and near-total coverage, cheaply.
 - `catch-up`: I come back from a break or a flood of agent notices and ask "catch me up" or "cmu". I want only what changed since my last message, concise and in a fixed shape: what landed, what is pending or blocked, and a decision only if one is needed. Long recaps bury the decision and repeat messages I can already read.
+- `collaborated-machine-cleanup`: "What is eating my performance?" Usually agents left running across tmux projects. This measures what is heavy, asks each project's main to wrap up and dismiss what has landed, and shows memory and swap before and after.
 - `design-lab`: With how easy it is to try things with AI agents, I like to experiment with designs. This puts everything together in one place that I can open from my phone: every round, every verdict and the before versions, so I can compare, pick and come back later without anything getting lost in chat.
 - `docs-preview`: I review docs changes, README variants and doc restructures, before they land, and I want to read them the way GitHub shows them, switch between files or compare versions side by side, on my laptop or my phone.
 - `engineering-standards`: I want every app I build to start from the same foundation: simple objects, strong single responsibility, strong boundaries, full dependency injection, and state and logic you can test. Writing it down once means agents build to that standard by default, instead of me re-explaining it on every project.

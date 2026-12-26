@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "clooney",
-      "description": "Workflow skills: away mode, catch-up briefs, focused pairing, agent pools, agent docs, token usage reports, behavior tests, engineering standards, project setup, README polish, design labs, post illustrations, logos, releases, app install vetting and session wrap-up",
+      "description": "Workflow skills: away mode, catch-up briefs, focused pairing, agent pools, agent docs, token usage reports, machine cleanup, behavior tests, engineering standards, project setup, README polish, design labs, post illustrations, logos, releases, app install vetting and session wrap-up",
       "author": {
         "name": "Nicholas Clooney"
       },
@@ -28,6 +28,7 @@
         "./skills/avp-mvd-alvr-stutter-resolver",
         "./skills/behavior-tests",
         "./skills/catch-up",
+        "./skills/collaborated-machine-cleanup",
         "./skills/design-lab",
         "./skills/docs-preview",
         "./skills/engineering-standards",
