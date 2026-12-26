@@ -2,17 +2,21 @@
 """Local, no-store Markdown preview. Run with --help for input examples."""
 import argparse
 import atexit
+from contextlib import ExitStack
 import functools
 import glob
 import http.server
+import ipaddress
 import json
 import mimetypes
 import os
 from pathlib import Path
 import re
 import signal
+import socket
 import subprocess
 import sys
+import threading
 from urllib.parse import parse_qs, unquote, urlsplit
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
@@ -125,7 +129,7 @@ class Preview:
 
 
 class NoStore(http.server.BaseHTTPRequestHandler):
-    # Same no-store loopback serving pattern as design-lab, with explicit routes.
+    # Same no-store serving pattern as design-lab, with explicit routes.
     def __init__(self, *args, preview, **kwargs):
         self.preview = preview
         super().__init__(*args, **kwargs)
@@ -199,41 +203,76 @@ def terminate(signum, frame):
     raise SystemExit(128 + signum)
 
 
-def main():
+def route_address():
+    # UDP connect selects a route without sending a packet.
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.connect(('192.0.2.1', 80))
+        return sock.getsockname()[0]
+
+
+def lan_ip(address=route_address):
+    ip = ipaddress.IPv4Address(address())
+    if not any(ip in ipaddress.ip_network(net) for net in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')):
+        raise ValueError('No private LAN IPv4 address on the default route. Check Wi-Fi or use --local-only.')
+    return str(ip)
+
+
+def serve(servers):
+    with ExitStack() as stack:
+        for server in servers[1:]:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            stack.callback(server.shutdown)
+        servers[0].serve_forever()
+
+
+def main(argv=None, *, detect=lan_ip, bind=http.server.ThreadingHTTPServer, listen=serve,
+         run=functools.partial(subprocess.run, capture_output=True, text=True, timeout=15)):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inputs', nargs='+', help='Files, directories or quoted globs; optional label=path')
     parser.add_argument('--mode', choices=['files', 'versions'], default='files')
     parser.add_argument('--root', action='append', default=[], help='Additional allowed image root (repeatable)')
     parser.add_argument('--port', type=int, default=0, help='0 selects a free port')
-    parser.add_argument('--local-only', action='store_true', help='Skip optional Tailscale publishing')
-    args = parser.parse_args()
-    try:
-        preview = Preview(args.inputs, args.mode, args.root)
-    except (ValueError, OSError) as error:
-        parser.error(str(error))
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', args.port), functools.partial(NoStore, preview=preview))
-    port = server.server_address[1]
-    server.allowed_hosts = {'127.0.0.1:' + str(port), 'localhost:' + str(port)}
-    proxy = TailnetProxy(port, lambda argv: subprocess.run(argv, capture_output=True, text=True, timeout=15))
-    atexit.register(proxy.close)
-    previous_term = signal.signal(signal.SIGTERM, terminate)
-    try:
+    access = parser.add_mutually_exclusive_group()
+    access.add_argument('--local-only', action='store_true', help='Loopback only, without Tailscale')
+    access.add_argument('--lan', action='store_true', help='Expose to every device on a trusted LAN without Tailscale')
+    args = parser.parse_args(argv)
+    with ExitStack() as stack:
+        try:
+            preview = Preview(args.inputs, args.mode, args.root)
+            hosts = ['127.0.0.1'] + ([detect()] if args.lan else [])
+            handler = functools.partial(NoStore, preview=preview)
+            servers = []
+            port = args.port
+            for host in hosts:
+                server = bind((host, port), handler)
+                stack.callback(server.server_close)
+                servers.append(server)
+                port = server.server_address[1]
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
+
+        allowed = {f'{host}:{port}' for host in hosts + ['localhost']}
+        previous_term = signal.signal(signal.SIGTERM, terminate)
+        stack.callback(signal.signal, signal.SIGTERM, previous_term)
         tail_url = None
-        if not args.local_only:
+        if not (args.local_only or args.lan):
+            proxy = TailnetProxy(port, run)
+            atexit.register(proxy.close)
+            stack.callback(proxy.close)
             tail_url, warning = proxy.start()
             if tail_url:
-                server.allowed_hosts.add(urlsplit(tail_url).netloc.lower())
+                allowed.add(urlsplit(tail_url).netloc.lower())
             print('Tailscale: ' + tail_url if tail_url else warning, flush=True)
-        print('Local: http://127.0.0.1:' + str(port), flush=True)
+        for server in servers:
+            server.allowed_hosts = allowed
+        print(f'Local: http://127.0.0.1:{port}', flush=True)
+        if args.lan:
+            print(f'LAN: http://{hosts[1]}:{port}', flush=True)
         print('Stop: kill ' + str(os.getpid()) + ('; tailscale serve --https=' + str(port) + ' off' if tail_url else ''), flush=True)
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
-        proxy.close()
-        signal.signal(signal.SIGTERM, previous_term)
-
+        try:
+            listen(servers)
+        except KeyboardInterrupt:
+            pass
 
 
 if __name__ == '__main__':

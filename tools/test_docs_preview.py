@@ -1,4 +1,5 @@
 """Offline fixture tests; HTTP uses an in-memory socket and Tailscale is a stub."""
+from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
@@ -31,7 +32,7 @@ class PreviewFlow(unittest.TestCase):
         (self.docs / 'escape.md').symlink_to(self.root / 'outside.md')
         self.preview = Preview([str(self.docs)])
 
-    def request(self, path, method='GET', host='127.0.0.1:12345'):
+    def request(self, path, method='GET', host='127.0.0.1:12345', server=None):
         # Exercise the real HTTP handler without a listening socket or network.
         output = io.BytesIO()
         class Socket:
@@ -42,12 +43,77 @@ class PreviewFlow(unittest.TestCase):
         class Quiet(NoStore):
             def log_message(self, *args):
                 pass
-        Quiet(Socket(), ('127.0.0.1', 1), SimpleNamespace(allowed_hosts={'127.0.0.1:12345','localhost:12345','host.tail.test:12345'}), preview=self.preview)
+        Quiet(Socket(), ('127.0.0.1', 1), server or SimpleNamespace(allowed_hosts={'127.0.0.1:12345','localhost:12345','host.tail.test:12345'}), preview=self.preview)
         headers, body = output.getvalue().split(b'\r\n\r\n', 1)
         self.assertIn(b'Cache-Control: no-store, max-age=0', headers)
         self.assertIn(b"default-src 'none'", headers)
         self.last_headers = headers
         return int(headers.split()[1]), body
+
+    def launch(self, *flags, detect=None, run=None, busy=None):
+        self.active = {}
+        self.served = {}
+        self.output = io.StringIO()
+
+        def unexpected(*args):
+            self.fail(f'Unexpected network operation: {args}')
+
+        def bind(address, handler):
+            host, port = address
+            if host == busy:
+                raise OSError('Address in use')
+            address = (host, port or (12345 + len(self.active)))
+            server = SimpleNamespace(server_address=address, server_close=lambda: self.active.pop(address))
+            self.active[address] = server
+            return server
+
+        def listen(servers):
+            self.served = {server.server_address: server for server in servers}
+            raise KeyboardInterrupt
+
+        with redirect_stdout(self.output), redirect_stderr(self.output):
+            MODULE['main']([*flags, str(self.docs)], bind=bind, listen=listen,
+                           detect=detect or unexpected, run=run or unexpected)
+        return self.output.getvalue()
+
+    def test_phone_and_laptop_share_the_selected_port_without_tailscale(self):
+        ip = '192.168.1.7'
+        output = self.launch('--lan', detect=lambda: ip)
+        self.assertIn('LAN: http://192.168.1.7:12345', output)
+        self.assertIn('Local: http://127.0.0.1:12345', output)
+        self.assertNotIn('tailscale', output.lower())
+        self.assertEqual(set(self.served), {('127.0.0.1', 12345), (ip, 12345)})
+        phone = self.served[ip, 12345]
+        for host, status in [('192.168.1.7:12345', 200), ('192.168.1.7:80', 421), ('other.test:12345', 421)]:
+            self.assertEqual(self.request('/api/doc?id=0', host=host, server=phone)[0], status)
+        self.assertEqual(self.request('/', server=self.served['127.0.0.1', 12345])[0], 200)
+        self.assertFalse(self.active)
+
+    def test_default_and_local_only_keep_lan_closed(self):
+        def offline(argv):
+            return subprocess.CompletedProcess(argv, 0, '{"BackendState":"Stopped"}', '')
+        self.assertIn('Tailscale unavailable', self.launch(run=offline))
+        self.assertEqual(set(self.served), {('127.0.0.1', 12345)})
+        self.assertNotIn('LAN:', self.launch('--local-only'))
+        self.assertEqual(set(self.served), {('127.0.0.1', 12345)})
+        self.assertEqual(self.request('/', host='192.168.1.7:12345',
+                                      server=self.served['127.0.0.1', 12345])[0], 421)
+
+    def test_conflicting_modes_and_busy_lan_port_leave_no_listener(self):
+        with self.assertRaises(SystemExit):
+            self.launch('--lan', '--local-only')
+        with self.assertRaises(SystemExit):
+            self.launch('--lan', detect=lambda: '10.0.0.1', busy='10.0.0.1')
+        self.assertIn('Address in use', self.output.getvalue())
+        self.assertFalse(self.active)
+
+    def test_lan_requires_a_private_route(self):
+        for ip in ('10.1.2.3', '172.31.1.1', '192.168.0.1'):
+            self.assertEqual(MODULE['lan_ip'](lambda: ip), ip)
+        for ip in ('0.0.0.0', '127.0.0.1', '100.64.0.1', '8.8.8.8'):
+            with self.assertRaises(SystemExit):
+                self.launch('--lan', detect=lambda: MODULE['lan_ip'](lambda: ip))
+            self.assertIn('No private LAN IPv4', self.output.getvalue())
 
     def test_select_browse_link_image_and_refresh(self):
         status, body = self.request('/api/catalog')
