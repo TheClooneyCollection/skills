@@ -35,7 +35,7 @@ Standing decisions, which apply to every task:
 
 Area decisions are indexed by area in [docs/decisions/README.md](docs/decisions/README.md): before working in an area, read its entries there. The areas:
 
-- None yet.
+- `wrap-up`: the `wrap-up` skill's flow across wrap up, clear and resume.
 
 Areas grow with the project. Record a new decision as its own file there; when no area fits, add one here as `` `area`: what it covers ``. A standing decision also gets a line in this section.
 

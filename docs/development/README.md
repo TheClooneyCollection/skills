@@ -1,2 +1,3 @@
 - [Changelog notes](changelog-notes/README.md): one note file per feat, fix or `!` commit.
 - [Checks](checks.md): what `tools/check_skills.py` and CI verify.
+- [Wrap-up rethink plan](wrap-up-rethink-plan.md): M1 plan for a wrap-up that writes the handoff without asking.

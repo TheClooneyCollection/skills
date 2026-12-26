@@ -26,4 +26,6 @@ None yet.
 
 Read the entries for the area your task touches. List them under a `### <area>` heading.
 
-None yet.
+### wrap-up
+
+- [Wrap-up writes the handoff without asking](2026-12-26-wrap-up-writes-handoff-without-asking.md): no choices before the handoff, lessons asked only after a strict filter, resume reports then waits.
