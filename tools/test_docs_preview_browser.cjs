@@ -10,7 +10,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(),'docs-preview-browser-'));
 const children = [];
 const urls = {};
 async function serve(mode) {
-  const child=spawn(process.env.PYTHON || 'python3', [path.join(__dirname,'../skills/docs-preview/scripts/serve-preview.py'),'--local-only','--mode',mode,path.join(root,'a.md'),path.join(root,'b.md'),...(mode === 'versions' ? [path.join(root,'c.md')] : [])]);
+  const child=spawn(process.env.PYTHON || 'python3', [path.join(__dirname,'../skills/docs-preview/scripts/serve-preview.py'),'--local-only','--mode',mode,path.join(root,'a.md'),path.join(root,'b.md'),...(mode === 'versions' ? [path.join(root,'c.md')] : [path.join(root,'guide')])]);
   children.push(child);
   return new Promise((resolve,reject)=>{
     const deadline=setTimeout(()=>reject(new Error('Server startup deadline exceeded')),10000);
@@ -24,6 +24,9 @@ fs.writeFileSync(path.join(root,'a.md'), '# Hello World\n\n| A | B |\n|---|---|\
 fs.writeFileSync(path.join(root,'b.md'), '# Second\n\nBack [home](a.md#hello-world)\n\n'+'Longer paragraph\n\n'.repeat(150));
 fs.writeFileSync(path.join(root,'local.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="red"/></svg>');
 fs.writeFileSync(path.join(root,'c.md'), '# Third\n\n'+'Third version paragraph\n\n'.repeat(60));
+fs.mkdirSync(path.join(root,'guide','deep'), {recursive:true});
+fs.writeFileSync(path.join(root,'guide','deep','README.md'), '# Nested');
+fs.appendFileSync(path.join(root,'a.md'), '\n[Guide](guide/deep/README.md)\n');
 let browser;
 
 (async()=>{
@@ -41,6 +44,9 @@ let browser;
  assert.ok(await page.locator('.markdown-body img').evaluate(img=>img.complete&&img.naturalWidth>0));
  assert.equal(await page.evaluate(()=>window.evil),undefined);
  assert.equal(await page.locator('.markdown-body area,.markdown-body map').count(),0);
+ const guide = page.locator('nav summary').filter({hasText:'guide'});
+ const nested = page.locator('nav button').filter({hasText:'README.md'});
+ assert.equal(await nested.isVisible(),false);
  await page.locator('.markdown-body a').filter({hasText:'Other'}).click();
  await page.waitForFunction(()=>document.querySelector('.markdown-body h1')?.textContent==='Second');
  assert.equal(await page.locator('nav button[aria-current=true]').innerText(),'b.md');
@@ -52,6 +58,15 @@ let browser;
  await page.setViewportSize({width:390,height:844});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  assert.equal(await page.evaluate(()=>document.body.scrollHeight<=innerHeight),true);
+ await page.getByRole('link',{name:'Guide',exact:true}).click();
+ await page.locator('nav button[aria-current=true]').filter({hasText:'README.md'}).waitFor();
+ await guide.click();
+ assert.equal(await nested.isVisible(),false);
+ await guide.click();
+ await nested.click();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.locator('nav button').filter({hasText:'a.md'}).click();
+ await page.locator('[data-anchor=hello-world]').waitFor();
  fs.appendFileSync(path.join(root,'a.md'),'\n## Reloaded\n');
  await page.reload(); await page.locator('[data-anchor=reloaded]').waitFor();
  await page.setViewportSize({width:1440,height:1000});

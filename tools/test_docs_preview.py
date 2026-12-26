@@ -154,10 +154,50 @@ class PreviewFlow(unittest.TestCase):
         self.assertEqual([doc['label'] for doc in data['docs']],
                          ['nested/visible/readme.md', 'one.md', 'two.md'])
 
+    def test_folder_tree_prioritizes_readme_and_skill_and_keeps_link_ids(self):
+        guides = self.docs / 'guides'
+        guides.mkdir()
+        for name in ('a.md', 'SKILL.md', 'README.md'):
+            (guides / name).write_text('# Guide')
+        preview = Preview(['Manual=' + str(self.docs)])
+        tree = json.loads(preview.response('/api/catalog')[2])['tree']
+        self.assertEqual(tree[0]['name'], 'Manual')
+        folder = tree[0]['children'][0]
+        self.assertEqual(folder['name'], 'guides')
+        self.assertEqual([node['name'] for node in folder['children']], ['README.md', 'SKILL.md', 'a.md'])
+        target = preview.resolve(folder['children'][0]['id'], '../one.md')
+        self.assertEqual(target['id'], tree[0]['children'][1]['id'])
+        self.assertNotIn(str(self.root), json.dumps(tree))
+
+    def test_individual_files_keep_distinct_parent_branches(self):
+        files = []
+        for name in ('alpha', 'beta'):
+            folder = self.docs / name / 'guide'
+            folder.mkdir(parents=True)
+            file = folder / 'start.md'
+            file.write_text(name)
+            files.append(str(file))
+        tree = json.loads(Preview(files).response('/api/catalog')[2])['tree']
+        self.assertEqual([item['name'] for item in tree], ['alpha', 'beta'])
+        self.assertEqual([item['children'][0]['name'] for item in tree], ['guide', 'guide'])
+
+    def test_glob_tree_distinguishes_same_names_and_omits_unselected_files(self):
+        for name in ('alpha', 'beta'):
+            folder = self.docs / name
+            folder.mkdir()
+            (folder / 'one.md').write_text(name)
+        preview = Preview([str(self.docs / '*' / 'one.md'), 'Intro=' + str(self.docs / 'one.md')])
+        tree = json.loads(preview.response('/api/catalog')[2])['tree']
+        self.assertEqual(tree, [
+            {'name': 'alpha', 'children': [{'name': 'one.md', 'id': '0'}]},
+            {'name': 'beta', 'children': [{'name': 'one.md', 'id': '1'}]},
+            {'name': 'Intro', 'id': '2'}])
+
     def test_versions_and_globs_keep_labels_and_order(self):
         preview = Preview(['A='+str(self.docs/'one.md'),'B='+str(self.docs/'two.md')], 'versions')
         data=json.loads(preview.response('/api/catalog')[2])
         self.assertEqual(data['mode'], 'versions')
+        self.assertNotIn('tree', data)
         self.assertEqual([d['label'] for d in data['docs']], ['A','B'])
         self.assertEqual(len(Preview([str(self.docs/'*.md')]).docs), 2)
         self.assertEqual(len(Preview([str(self.docs/'one.md')]*2,'versions').docs), 2)

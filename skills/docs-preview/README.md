@@ -20,7 +20,9 @@ Run the command in the background to keep working. It prints the local URL, a Ta
 
 **Use `--lan` only on trusted networks.** It exposes the preview to every device on the local network. Run `python3 skills/docs-preview/scripts/serve-preview.py --lan README.md` and open the printed LAN URL on a phone on the same Wi-Fi. This mode skips Tailscale and cannot be combined with `--local-only`. It listens on loopback and the private IPv4 address selected by the default route. A VPN may change that route.
 
-Files mode has a sidebar and follows relative links between selected documents, including fragments. Directories recursively select `.md` and `.markdown` files, pruning hidden directories and `node_modules` before descent. Quote globs so the script expands them. Versions mode shows every selected version in a labeled column on one page that scrolls as a whole. On a narrow screen the versions stack one after another, each with its own label. It compares file contents, without Git, a diff engine or automatic live reload. Refresh to read edits; restart to change the selection.
+Files mode groups selected documents in a collapsible folder tree beside the document or above it on phones. The current file is highlighted. Its parent folders open automatically, including when you follow a relative link to another document or heading. Other folders start closed. Each folder lists `README.md` and `SKILL.md` first.
+
+Directories recursively select `.md` and `.markdown` files, pruning hidden directories and `node_modules` before descent. Quote globs so the script expands them. Versions mode shows every selected version in a labeled column on one page that scrolls as a whole. On a narrow screen the versions stack one after another, each with its own label. It compares file contents, without Git, a diff engine or automatic live reload. Refresh to read edits; restart to change the selection.
 
 ## Local resources and privacy
 

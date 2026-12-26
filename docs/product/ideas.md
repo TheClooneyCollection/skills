@@ -4,6 +4,7 @@ Every idea the user raises, newest first. Status is `new`, `planned`, `done` or 
 
 | Date | Idea | Status | Outcome |
 |---|---|---|---|
+| 2026-12-26 | Browse selected Markdown by folder on desktop and phone | done | Added a collapsible tree to [docs-preview Files mode](../../skills/docs-preview/README.md#run) |
 | 2026-12-26 | Review docs on a phone over the same Wi-Fi without Tailscale | done | Added [docs-preview --lan](../../skills/docs-preview/README.md#run) for trusted networks |
 | 2026-12-04 | Portable tmux workspaces with reversible window hiding and one-call agent use | done | Added [tmux-workspace](../../skills/tmux-workspace/README.md) |
 | 2026-12-03 | Offline GitHub-styled Markdown preview with linked files and side-by-side versions | done | Added [docs-preview](../../skills/docs-preview/README.md) |

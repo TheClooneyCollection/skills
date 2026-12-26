@@ -1,5 +1,12 @@
 # Changelog
 
+## Browse selected documents by folder
+
+`v1.38.0` · 2026-12-26 · Feature
+
+- Files mode shows a collapsible tree on desktop and phones. Following a document link opens its folders and highlights the current file.
+- Each folder lists `README.md` and `SKILL.md` first.
+
 ## Review docs on a phone over Wi-Fi
 
 `v1.37.0` · 2026-12-26 · Feature

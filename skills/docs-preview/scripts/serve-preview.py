@@ -42,6 +42,41 @@ def markdown_files(root):
                 yield Path(directory) / name
 
 
+def file_tree(entries):
+    # Keep display paths separate from resolved paths and image permissions.
+    roots = {root for root, label, _, _ in entries if not label}
+    # For unrelated inputs, show only enough parent names to distinguish them.
+    prefixes = {}
+    if roots:
+        common = Path(os.path.commonpath(list(roots)))
+        depth = 1
+        if common not in roots:
+            while len({root.parts[-depth:] for root in roots}) < len(roots):
+                depth += 1
+        for root in roots:
+            parts = root.relative_to(common).parts
+            prefixes[root] = parts if common in roots else parts[-depth:]
+    tree = {}
+    for index, (root, label, relative, name) in enumerate(entries):
+        folder = tree
+        prefix = (label,) if label else prefixes[root]
+        for part in prefix + relative.parts[:-1]:
+            folder = folder.setdefault(part, {})
+        folder[index] = {'id': str(index), 'name': name}
+
+    def children(folder):
+        def order(key):
+            if isinstance(key, str):
+                return (2, key.casefold())
+            filename = entries[key][2].name.casefold()
+            return ({'readme.md': 0, 'skill.md': 1}.get(filename, 3), folder[key]['name'].casefold())
+
+        return [{'name': key, 'children': children(folder[key])} if isinstance(key, str) else folder[key]
+                for key in sorted(folder, key=order)]
+
+    return children(tree)
+
+
 class Preview:
     def __init__(self, inputs, mode='files', roots=()):
         self.mode = mode
@@ -49,6 +84,7 @@ class Preview:
         self.roots = [Path(root).resolve(strict=True) for root in roots]
         if any(not root.is_dir() for root in self.roots):
             raise ValueError('--root must be a directory')
+        entries = []
         for spec in inputs:
             label, pattern = (spec.split('=', 1) if '=' in spec and not Path(spec).exists()
                               else ('', spec))
@@ -56,6 +92,9 @@ class Preview:
             matches = sorted(glob.glob(pattern, recursive=True)) if glob.has_magic(pattern) else [pattern]
             if not matches:
                 raise ValueError('No matches: ' + pattern)
+            base = Path(pattern).absolute()
+            while glob.has_magic(str(base)):
+                base = base.parent
             for match in matches:
                 path = Path(match).absolute()
                 root = path if path.is_dir() else path.parent
@@ -72,10 +111,18 @@ class Preview:
                     relative = str(candidate.relative_to(root))
                     title = (label + (' / ' + relative if path.is_dir() or len(matches) > 1 else '')) if label else relative
                     self.docs.append({'id': str(len(self.docs)), 'label': title, 'path': resolved})
+                    if mode == 'files':
+                        group = base if glob.has_magic(pattern) else root
+                        named = label and (path.is_dir() or len(matches) > 1)
+                        entries.append((group, label if named else '', candidate.relative_to(group),
+                                        candidate.name if named else label or candidate.name))
         if not self.docs:
             raise ValueError('No Markdown files selected')
         if mode == 'versions' and len(self.docs) < 2:
             raise ValueError('Versions mode needs at least two Markdown inputs')
+
+        if mode == 'files':
+            self.tree = file_tree(entries)
 
     def doc(self, ident):
         return next((doc for doc in self.docs if doc['id'] == ident), None)
@@ -107,7 +154,10 @@ class Preview:
         ident = args.get('id', [''])[0]
         href = args.get('href', [''])[0]
         if path == '/api/catalog':
-            return self.json({'mode': self.mode, 'docs': [{k: d[k] for k in ('id', 'label')} for d in self.docs]})
+            catalog = {'mode': self.mode, 'docs': [{k: d[k] for k in ('id', 'label')} for d in self.docs]}
+            if self.mode == 'files':
+                catalog['tree'] = self.tree
+            return self.json(catalog)
         if path == '/api/doc':
             doc = self.doc(ident)
             if doc and self.allowed(doc['path']):
