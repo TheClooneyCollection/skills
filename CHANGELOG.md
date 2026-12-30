@@ -1,5 +1,11 @@
 # Changelog
 
+## Read-only Vision Pro network checks
+
+`v1.38.1` · 2026-12-30 · Fix
+
+- The Vision Pro stutter resolver limits sudo to `wdutil info`, including the command you paste into your own terminal. It leaves system and network changes to you.
+
 ## Browse selected documents by folder
 
 `v1.38.0` · 2026-12-26 · Feature
