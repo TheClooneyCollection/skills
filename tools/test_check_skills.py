@@ -45,6 +45,11 @@ class CheckSkills(unittest.TestCase):
     def test_consistent_repo_passes(self):
         self.assertEqual(self.problems(), [])
 
+    def test_linked_skill_name(self):
+        self.readme = self.readme.replace('`tiny-slice`', '[`tiny-slice`](skills/tiny-slice/README.md)')
+        self.save()
+        self.assertEqual(self.problems(), [])
+
     def test_new_skill_must_be_listed_everywhere(self):
         self.write_skill('afk', 'Away mode.')
         self.assertEqual(self.problems(), [

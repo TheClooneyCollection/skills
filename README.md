@@ -4,26 +4,26 @@ Workflow skills for coding agents. They work in Claude Code, Codex and any agent
 
 | Skill | What it does |
 | --- | --- |
-| `afk` | Away mode: keep working, default and log decisions, brief the user on return. |
-| `agent-docs` | Write or edit documents agents read: skills, AGENTS.md, CLAUDE.md. |
-| `agent-pool` | Keep a pool of sub agents busy under one coordinator. |
-| `agents-usage` | Report where Claude Code and Codex tokens go, and a new session's fixed context. |
-| `avp-mvd-alvr-stutter-resolver` | Audit and fix Vision Pro MVD and ALVR stutter: AWDL channel hopping, router, wired path, subnets. |
-| `behavior-tests` | Tests as the user's flow, dependencies injected as plain functions. |
-| `catch-up` | Brief what changed since your last message: landed work, pending work and a decision when needed. |
-| `collaborated-machine-cleanup` | Free up a slow machine and have each tmux project's main close its own stale agents. |
-| `design-lab` | Compare mockups and image rounds in a private, phone-friendly lab before implementation. |
-| `docs-preview` | Preview Markdown offline, browse linked files and compare versions side by side. |
-| `engineering-standards` | Build and review app architecture, boundaries, dependencies and testable state. |
-| `illustrate-post` | Illustrate a post or doc with image variants from several models, picked from one gallery. |
-| `logo` | Design a project logo with an image model and add it to the README. |
-| `new-project-setup` | Set up a new repo with Git, commit, docs and versioning conventions. |
-| `polish-readme` | Polish a README's first screen and intro. |
-| `release` | Cut a release by hand: version from commits, tag, GitHub release, post-release steps. |
-| `tiny-slice` | Focused pairing, one tiny slice at a time. |
-| `tmux-workspace` | Create independent tmux workspaces and reversibly hide windows without stopping processes. |
-| `vet-app-install` | Check an app or package is the vendor's own release before installing it. |
-| `wrap-up` | Write a local handoff without asking, summarise the session and wait for instructions on resume. |
+| [`afk`](skills/afk/README.md) | Away mode: keep working, default and log decisions, brief the user on return. |
+| [`agent-docs`](skills/agent-docs/README.md) | Write or edit documents agents read: skills, AGENTS.md, CLAUDE.md. |
+| [`agent-pool`](skills/agent-pool/README.md) | Keep a pool of sub agents busy under one coordinator. |
+| [`agents-usage`](skills/agents-usage/README.md) | Report where Claude Code and Codex tokens go, and a new session's fixed context. |
+| [`avp-mvd-alvr-stutter-resolver`](skills/avp-mvd-alvr-stutter-resolver/README.md) | Audit and fix Vision Pro MVD and ALVR stutter: AWDL channel hopping, router, wired path, subnets. |
+| [`behavior-tests`](skills/behavior-tests/README.md) | Tests as the user's flow, dependencies injected as plain functions. |
+| [`catch-up`](skills/catch-up/README.md) | Brief what changed since your last message: landed work, pending work and a decision when needed. |
+| [`collaborated-machine-cleanup`](skills/collaborated-machine-cleanup/README.md) | Free up a slow machine and have each tmux project's main close its own stale agents. |
+| [`design-lab`](skills/design-lab/README.md) | Compare mockups and image rounds in a private, phone-friendly lab before implementation. |
+| [`docs-preview`](skills/docs-preview/README.md) | Preview Markdown offline, browse linked files and compare versions side by side. |
+| [`engineering-standards`](skills/engineering-standards/README.md) | Build and review app architecture, boundaries, dependencies and testable state. |
+| [`illustrate-post`](skills/illustrate-post/README.md) | Illustrate a post or doc with image variants from several models, picked from one gallery. |
+| [`logo`](skills/logo/README.md) | Design a project logo with an image model and add it to the README. |
+| [`new-project-setup`](skills/new-project-setup/README.md) | Set up a new repo with Git, commit, docs and versioning conventions. |
+| [`polish-readme`](skills/polish-readme/README.md) | Polish a README's first screen and intro. |
+| [`release`](skills/release/README.md) | Cut a release by hand: version from commits, tag, GitHub release, post-release steps. |
+| [`tiny-slice`](skills/tiny-slice/README.md) | Focused pairing, one tiny slice at a time. |
+| [`tmux-workspace`](skills/tmux-workspace/README.md) | Create independent tmux workspaces and reversibly hide windows without stopping processes. |
+| [`vet-app-install`](skills/vet-app-install/README.md) | Check an app or package is the vendor's own release before installing it. |
+| [`wrap-up`](skills/wrap-up/README.md) | Write a local handoff without asking, summarise the session and wait for instructions on resume. |
 
 `afk`, `agent-pool` and `collaborated-machine-cleanup` are written for agents talking through [tmux-agents](https://github.com/TheClooneyCollection/tmux-agents), `logo` and `illustrate-post` generate images with Codex, and `release` publishes with the GitHub CLI (`gh`). `design-lab` uses Python 3 and headless Chrome, with optional Tailscale for phone review. `docs-preview` uses Python 3 and a browser, with optional Tailscale. `agents-usage` uses Python 3. `tmux-workspace` uses tmux and Python 3.9+. `vet-app-install` uses macOS `codesign` and `spctl`, and `gh`. The rest have no dependencies.
 

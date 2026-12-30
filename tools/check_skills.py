@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 SEMVER = re.compile(r'^\d+\.\d+\.\d+$')
 ABSOLUTE = re.compile(r'(?<![\w.~])(?:/Users/|/home/)\w')
-README_ROW = re.compile(r'^\| `([^`]+)` \|', re.M)
+README_ROW = re.compile(r'^\| \[?`([^`]+)`(?:\]\(skills/\1/README\.md\))? \|', re.M)
 
 
 def frontmatter(text):
