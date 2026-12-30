@@ -1,10 +1,10 @@
 # Wrap-up rethink plan (M1)
 
-Plan for making `wrap-up` fast: the agent writes `HANDOFF.md` itself and gives a four-line summary, with no choices to pick. The only question left is whether to save lessons, asked after the handoff is written and only when a lesson passes a strict filter. Decisions are in [docs/decisions/2026-12-26-wrap-up-writes-handoff-without-asking.md](../decisions/2026-12-26-wrap-up-writes-handoff-without-asking.md). Not implemented yet.
+Plan for making `wrap-up` fast: the agent writes `HANDOFF.md` itself and gives a four-line summary, with no choices to pick. The only question left is whether to save lessons, asked after the handoff is written and only when a lesson passes a strict filter. Decisions are in [docs/decisions/2026-12-26-wrap-up-writes-handoff-without-asking.md](../decisions/2026-12-26-wrap-up-writes-handoff-without-asking.md). Implemented.
 
 ## Why
 
-Today the skill opens with "Change nothing until the user picks": numbered save, continue or drop choices, a proposed home and wording for every lesson, and a skip list. Each wrap-up costs the user a read and a reply before they can clear. The user wants wrap up, clear and resume to be quick.
+The old skill opened with "Change nothing until the user picks": numbered save, continue or drop choices, a proposed home and wording for every lesson, and a skip list. Each wrap-up cost the user a read and a reply before they can clear. The user wants wrap up, clear and resume to be quick.
 
 ## New flow
 
@@ -50,7 +50,7 @@ Unchanged in spirit: an entry leaves the file when completed, dropped by the use
 ## What changes in the files
 
 - `skills/wrap-up/SKILL.md`: rewrite the body to the flow above; drop "Change nothing until the user picks", the numbered choices and the skip list. Update the description: it writes the handoff and summarises, instead of reporting what is worth saving. Use the `agent-docs` skill.
-- `skills/wrap-up/README.md`: bring "What you get" in step. The Why line needs the user's own words for the new problem (wrap-up was slow because it asked before writing); ask the user, do not infer.
+- `skills/wrap-up/README.md`: bring "What you get" in step. Use the user's wording for the Why line.
 - Root `README.md`: the `wrap-up` table row and the Why line.
 - `.claude-plugin/marketplace.json` and `.codex-plugin/plugin.json`: no change expected (no skill added or renamed).
 - Changelog note under `docs/development/changelog-notes/` and a refreshed `CHANGELOG.md`.
@@ -58,13 +58,8 @@ Unchanged in spirit: an entry leaves the file when completed, dropped by the use
 
 ## Commit type
 
-`feat(wrap-up)!`: the skill stops waiting for a pick and writes a file on its own, which breaks what a user of the old flow expects. If the user prefers not to bump MAJOR for this, use `feat(wrap-up)`. Ask when landing.
+`feat(wrap-up)` bumps MINOR. The user chose to ship the faster flow as a feature without a breaking-change marker.
 
 ## Checks
 
 `python3 tools/check_skills.py`, `python3 tools/build_changelog.py --check`, `claude plugin validate .`. Then a dry run in a scratch repo: wrap up with no surviving lessons (expect no question), wrap up with one (expect one question after the summary), clear, resume (expect a report, then a stop).
-
-## Open points for the implementer
-
-- The Why line wording, from the user.
-- MAJOR or MINOR bump, from the user.

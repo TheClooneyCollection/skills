@@ -1,5 +1,12 @@
 # Changelog
 
+## Clear a session without choosing what to save
+
+`v1.39.0` · 2026-12-30 · Feature
+
+- `wrap-up` writes a local `HANDOFF.md` and gives a short summary. Any question about saving lessons can wait until after the clear.
+- On resume, the agent reports the next step, pending work and unresolved lessons, then waits for instructions.
+
 ## Read-only Vision Pro network checks
 
 `v1.38.1` · 2026-12-30 · Fix

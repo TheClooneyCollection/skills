@@ -23,7 +23,7 @@ Workflow skills for coding agents. They work in Claude Code, Codex and any agent
 | `tiny-slice` | Focused pairing, one tiny slice at a time. |
 | `tmux-workspace` | Create independent tmux workspaces and reversibly hide windows without stopping processes. |
 | `vet-app-install` | Check an app or package is the vendor's own release before installing it. |
-| `wrap-up` | Before clearing a session, report what to save and what is unfinished. |
+| `wrap-up` | Write a local handoff without asking, summarise the session and wait for instructions on resume. |
 
 `afk`, `agent-pool` and `collaborated-machine-cleanup` are written for agents talking through [tmux-agents](https://github.com/TheClooneyCollection/tmux-agents), `logo` and `illustrate-post` generate images with Codex, and `release` publishes with the GitHub CLI (`gh`). `design-lab` uses Python 3 and headless Chrome, with optional Tailscale for phone review. `docs-preview` uses Python 3 and a browser, with optional Tailscale. `agents-usage` uses Python 3. `tmux-workspace` uses tmux and Python 3.9+. `vet-app-install` uses macOS `codesign` and `spctl`, and `gh`. The rest have no dependencies.
 
@@ -50,7 +50,7 @@ Each skill started as a problem I kept hitting in my own sessions. The second ti
 - `tiny-slice`: Too many options at once? One small step, me driving.
 - `tmux-workspace`: I want a streaming workspace with selected windows, while other windows stay running out of the navigation list and can be restored afterwards.
 - `vet-app-install`: I don't want agents risking anything when they install something new, and I want it confirmed that it really comes from the vendor. This checks the publisher, the package definition, the checksum and the signature before anything runs.
-- `wrap-up`: Worried about losing the lessons a session taught? No more! This lists what to save and what is unfinished before I clear.
+- `wrap-up`: Wrap-up kept asking me what to write to the handoff or memory, which slowed down every clear. Now it writes the handoff itself and gives me a short summary.
 
 More on the thinking behind it: [AgentOS: The Agent Environment That Gets Smarter As You Build](https://blog.nicholas.clooney.io/posts/building-ai-agent-workflows-that-accumulate-context/) and [Wrap up, then clear](https://blog.nicholas.clooney.io/timeline/2026-11-12-shipped-wrap-up-skill/).
 
